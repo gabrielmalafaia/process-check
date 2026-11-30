@@ -133,27 +133,31 @@ async function abrirItens(id) {
   const itens = d.itens.map(function (i) {
     const t = i.ok === true ? '<span class="it-ok">Conforme</span>' : i.ok === false ? '<span class="it-no">Não conforme</span>' : '<span class="it-na">N/A</span>';
     const idT = (LANG === 'en' ? i.id_en : LANG === 'es' ? i.id_es : '') || i.id, dT = (LANG === 'en' ? i.desc_en : LANG === 'es' ? i.desc_es : '') || i.desc;
-    return '<tr><td>' + esc(idT) + '</td><td>' + esc(dT) + (i.critico ? '<span class="crit">CRÍTICO</span>' : '') + '</td><td>' + t + '</td></tr>';
-  }).join('') || '<tr><td colspan="3" class="muted">Sem itens registrados.</td></tr>';
+    // v11 (R3): o horário só chega com a permissão ver_cronologia (d.cronologia)
+    const hr = d.cronologia ? '<td>' + (i.t ? esc(String(i.t).slice(11, 19)) : '<span class="muted">sem registro</span>') + '</td>' : '';
+    return '<tr><td>' + esc(idT) + '</td><td>' + esc(dT) + (i.critico ? '<span class="crit">CRÍTICO</span>' : '') + '</td><td>' + t + '</td>' + hr + '</tr>';
+  }).join('') || '<tr><td colspan="' + (d.cronologia ? 4 : 3) + '" class="muted">Sem itens registrados.</td></tr>';
+  const dur = !d.cronologia ? '' : '<span><b>Duração</b>: ' + (typeof d.duracaoSeg === 'number' ? (d.duracaoSeg >= 60 ? Math.floor(d.duracaoSeg / 60) + ' min ' : '') + (d.duracaoSeg % 60) + ' s' : '<span class="muted">sem registro</span>') + '</span>';
   modal('<div class="mhd"><div><h2 id="modalT">' + esc(d.proc) + ' · ' + esc(d.doca || 'Time ' + d.lider) + '</h2><span class="muted">' + fmtDt(d.ts) + ' · ' + esc(d.resp) + ' · turno ' + esc(d.turno || '—') + '</span></div><button type="button" class="btn ico" data-fechar aria-label="Fechar">' + ic('x', 16) + '</button></div>' +
-    '<div class="mb" style="margin-bottom:12px">' + pill(d.faixa) + '<b>' + pc(d.pct) + '</b><span>Colaboradores: ' + esc(d.colab || '—') + '</span><span>Líder: ' + esc(d.lider || '—') + '</span></div>' +
-    '<div class="scroll"><table><thead><tr><th>Sub-processo</th><th>Item</th><th>Resultado</th></tr></thead><tbody>' + itens + '</tbody></table></div>' + (d.obs ? '<p style="margin-top:12px"><b>Observações:</b> ' + esc(d.obs) + '</p>' : ''));
+    '<div class="mb" style="margin-bottom:12px">' + pill(d.faixa) + '<b>' + pc(d.pct) + '</b><span>Colaboradores: ' + esc(d.colab || '—') + '</span><span>Líder: ' + esc(d.lider || '—') + '</span>' + dur + '</div>' +
+    '<div class="scroll"><table><thead><tr><th>Sub-processo</th><th>Item</th><th>Resultado</th>' + (d.cronologia ? '<th>Horário</th>' : '') + '</tr></thead><tbody>' + itens + '</tbody></table></div>' + (d.obs ? '<p style="margin-top:12px"><b>Observações:</b> ' + esc(d.obs) + '</p>' : ''));
 }
 
 /* ----- Auditores e metas ----- */
 function drawAuditores(el, d) {
   const ranking = d.linhas.map(function (l) {
-    return '<tr><td class="num">' + l.rank + '</td><td>' + esc(l.nome) + '<br><small class="muted">' + esc(l.perfil) + '</small></td><td class="num" data-v="' + l.n + '">' + l.n + '</td><td class="num" data-v="' + l.porSemana + '">' + String(l.porSemana).replace('.', ',') + '</td><td class="num">' + l.diasAtivos + '</td><td class="num">' + (l.n ? pc(l.media) : '—') + '</td><td>' + (l.n ? stk(l) : '') + '</td><td>' + fmtDt(l.ultima) + '</td></tr>';
-  }).join('') || '<tr><td colspan="8" class="muted">Nenhum auditor no escopo.</td></tr>';
+    return '<tr><td class="num">' + l.rank + '</td><td>' + esc(l.nome) + '<br><small class="muted">' + esc(l.perfil) + '</small></td><td class="num" data-v="' + l.n + '">' + l.n + '</td><td class="num" data-v="' + (l.naoFin || 0) + '">' + (l.naoFin || 0) + '</td><td class="num" data-v="' + l.porSemana + '">' + String(l.porSemana).replace('.', ',') + '</td><td class="num">' + l.diasAtivos + '</td><td class="num">' + (l.n ? pc(l.media) : '—') + '</td><td>' + (l.n ? stk(l) : '') + '</td><td>' + fmtDt(l.ultima) + '</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="muted">Nenhum auditor no escopo.</td></tr>';
   el.innerHTML = (d.limitado ? aviso('Os números consideram apenas as auditorias dentro dos dados que o seu perfil enxerga.') : '') +
     '<div class="cols"><div class="card"><div class="hd"><b>Ritmo de auditorias</b></div><div class="chartbox sm"><canvas id="a1"></canvas></div></div>' +
     '<div class="card"><div class="hd"><b>Auditorias por auditor</b></div><div class="chartbox sm"><canvas id="a2"></canvas></div></div></div>' +
-    '<div class="card"><div class="hd"><b>Ranking de auditores</b><span class="muted">' + d.total + ' auditoria(s) no período</span></div><div class="scroll"><table data-sort><thead><tr><th class="num">#</th><th data-s="t">Auditor</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Por semana</th><th class="num" data-s="n">Dias ativos</th><th class="num" data-s="n">Nota média</th><th>Resultado</th><th data-s="t">Última</th></tr></thead><tbody>' + ranking + '</tbody></table></div></div>' +
+    '<div class="card"><div class="hd"><b>Ranking de auditores</b><span class="muted">' + d.total + ' auditoria(s) no período</span></div><div class="scroll"><table data-sort><thead><tr><th class="num">#</th><th data-s="t">Auditor</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Não finalizadas</th><th class="num" data-s="n">Por semana</th><th class="num" data-s="n">Dias ativos</th><th class="num" data-s="n">Nota média</th><th>Resultado</th><th data-s="t">Última</th></tr></thead><tbody>' + ranking + '</tbody></table></div></div>' +
     '<div id="metasBox"></div>';
   mkChart('a1', { type: 'bar', data: { labels: d.serie.cols.map(function (c) { return c.slice(8, 10) + '/' + c.slice(5, 7); }), datasets: [{ label: 'Auditorias', backgroundColor: ink(), data: d.serie.v }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
   const top = d.linhas.filter(function (l) { return l.n > 0; }).slice(0, 10);
   mkChart('a2', { type: 'bar', data: { labels: top.map(function (l) { return l.nome; }), datasets: [{ label: 'Auditorias', backgroundColor: ink(), data: top.map(function (l) { return l.n; }) }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
   S.metas = d.metas; S.metaUsers = d.users; S.podeMetas = d.podeMetas;
+  S.podeAjustes = !!d.podeAjustes; S.ajustes = d.ajustes || []; // v11 (bloco F): só Site Leader e Admin recebem
   desenharMetas();
 }
 function resumoAlvos(m) {
@@ -161,25 +165,95 @@ function resumoAlvos(m) {
   m.alvos.forEach(function (a) { c[a.status]++; });
   return c;
 }
+/* v11 (bloco F): meta de rotina (diária ou semanal) */
+const ROT_FREQ = { Diario: 'Diária', Semanal: 'Semanal' }, ROT_MODO = { Livre: 'Livre', Rodizio: 'Rodízio', Todos: 'Todos no dia' };
+const DIAS_SEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const caixasDias = function (marcados) { return DIAS_SEM.map(function (d, i) { return '<label class="perm"><input type="checkbox" value="' + (i + 1) + '"' + (marcados.indexOf(i + 1) > -1 ? ' checked' : '') + '><span><b>' + d + '</b></span></label>'; }).join(''); };
+const tagsRotina = function (m) { return ' <span class="tag-t">' + esc(ROT_FREQ[m.freq] || m.freq) + '</span> <span class="tag-t">' + esc(ROT_MODO[m.modo] || m.modo) + '</span>'; };
+function linhaAlvoRotina(a) {
+  const q = a.qtdHoje || 0, p = q ? Math.min(100, a.feito / q * 100) : 0;
+  return '<div class="meta-t"><span class="nm">' + esc(a.nome) + '</span>' + meter(p, a.status) + '<span class="num">' + a.feito + ' / ' + q + '</span>' + pill(a.status, TXT_META[a.status]) +
+    '<small class="muted">' + esc(tpl('{0} de {1} dias positivos (30 dias)', [a.positivos, a.exigidos])) + '</small></div>';
+}
 function desenharMetas() {
   const box = $('#metasBox'); if (!box) return;
   const ms = (S.metas || []).slice().sort(function (a, b) { return b.ini.localeCompare(a.ini); });
   const lista = ms.map(function (m) {
     const c = resumoAlvos(m), alvo = m.tipo === 'Pessoa' ? ((S.metaUsers.find(function (u) { return u.email === String(m.alvo).toLowerCase(); }) || {}).nome || m.alvo) : 'Perfil ' + m.alvo;
     const linhas = m.alvos.map(function (a) {
+      if (m.freq) return linhaAlvoRotina(a);
       const p = Math.min(100, a.feito / m.qtd * 100);
       return '<div class="meta-t"><span class="nm">' + esc(a.nome) + '</span>' + meter(p, a.status) + '<span class="num">' + a.feito + ' / ' + m.qtd + '</span>' + pill(a.status, TXT_META[a.status]) + '</div>';
     }).join('') || '<div class="muted">Nenhum usuário ativo atende a esta meta.</div>';
-    return '<div class="card"><div class="hd"><div><b>' + esc(alvo) + '</b> · ' + m.qtd + ' auditoria(s)' + (m.processos.length ? ' em ' + esc(m.processos.join(', ')) : ' em qualquer processo') + '<br><small class="muted">' + fmtD(m.ini) + ' a ' + fmtD(m.fim) + (m.desc ? ' · ' + esc(m.desc) : '') + (m.ativa ? '' : ' · inativa') + '</small></div>' +
+    return '<div class="card"><div class="hd"><div><b>' + esc(alvo) + '</b> · ' + m.qtd + ' auditoria(s)' + (m.processos.length ? ' em ' + esc(m.processos.join(', ')) : ' em qualquer processo') + (m.freq ? tagsRotina(m) : '') + '<br><small class="muted">' + fmtD(m.ini) + ' a ' + (m.fim ? fmtD(m.fim) : 'sem fim') + (m.desc ? ' · ' + esc(m.desc) : '') + (m.ativa ? '' : ' · inativa') + '</small></div>' +
       (S.podeMetas ? '<div><button type="button" class="btn sm" data-meta-e="' + esc(m.id) + '">' + ic('pencil', 14) + 'Editar</button> <button type="button" class="btn sm bad" data-meta-x="' + esc(m.id) + '">' + ic('trash', 14) + 'Excluir</button></div>' : '') + '</div>' +
-      '<div class="muted" style="margin-bottom:6px"><span>No ritmo: ' + c.no_ritmo + '</span> · <span>Em risco: ' + c.em_risco + '</span> · <span>Atingidas: ' + c.atingida + '</span> · <span>Não atingidas: ' + c.nao_atingida + '</span></div>' + linhas + '</div>';
+      (m.freq ? '' : '<div class="muted" style="margin-bottom:6px"><span>No ritmo: ' + c.no_ritmo + '</span> · <span>Em risco: ' + c.em_risco + '</span> · <span>Atingidas: ' + c.atingida + '</span> · <span>Não atingidas: ' + c.nao_atingida + '</span></div>') + linhas + '</div>';
   }).join('') || '<div class="card">' + vz('Nenhuma meta cadastrada.') + '</div>';
-  box.innerHTML = '<div class="toolbar" style="margin-top:8px"><b style="font-size:15px">Metas</b>' + (S.podeMetas ? '<button type="button" class="btn pri" data-meta-n="1">' + ic('plus', 14) + 'Nova meta</button>' : '') + '<span class="muted">Só auditorias finalizadas contam para a meta.</span></div>' + lista;
+  box.innerHTML = '<div class="toolbar" style="margin-top:8px"><b style="font-size:15px">Metas</b>' + (S.podeMetas ? '<button type="button" class="btn pri" data-meta-n="1">' + ic('plus', 14) + 'Nova meta</button>' : '') + '<span class="muted">Só auditorias finalizadas contam para a meta.</span></div>' + lista + secaoAjustes();
+}
+/** v11 (bloco F): dispensas e exceções por pessoa. Só aparece para quem o servidor libera (Site Leader e Admin). */
+function secaoAjustes() {
+  if (!S.podeAjustes) return '';
+  const nome = function (em) { return em === '*' ? 'Todos' : ((S.metaUsers || []).find(function (u) { return u.email === em; }) || {}).nome || em; };
+  const itens = (S.ajustes || []).map(function (x) {
+    return '<div class="meta-t" data-aj="' + esc(x.id) + '"><span class="nm"><span class="tag-t">' + (x.tipo === 'Dispensa' ? 'Dispensa' : 'Exceção por pessoa') + '</span> <span>' + esc(nome(x.email)) + '</span></span>' +
+      '<span class="muted">' + (x.de || x.ate ? esc(fmtD(x.de)) + ' a ' + esc(fmtD(x.ate)) : '<span>Enquanto a meta valer</span>') + '</span>' + (x.motivo ? '<span class="muted">' + esc(x.motivo) + '</span>' : '') +
+      '<button type="button" class="btn sm bad" data-aj-x="' + esc(x.id) + '">' + ic('trash', 14) + 'Excluir</button></div>';
+  }).join('') || vz('Nenhum ajuste ou dispensa.');
+  return '<div class="toolbar" style="margin-top:12px"><b style="font-size:15px">Ajustes e dispensas</b><button type="button" class="btn pri" data-aj-n="1">' + ic('plus', 14) + 'Novo ajuste</button>' +
+    '<span class="muted">A dispensa tira a pessoa das metas de rotina no período. A exceção muda uma meta de rotina só para uma pessoa.</span></div><div class="card">' + itens + '</div>';
+}
+function abrirAjuste() {
+  const rot = (S.metas || []).filter(function (m) { return m.freq; });
+  modal('<div class="mhd"><h2 id="modalT">Novo ajuste</h2><button type="button" class="btn ico" data-fechar aria-label="Fechar">' + ic('x', 16) + '</button></div>' +
+    '<div class="grid"><label>Tipo<select id="aj-tipo"><option value="Dispensa">Dispensa (folga, férias, feriado)</option><option value="Pessoa">Exceção por pessoa</option></select><span class="err" data-ae="tipo"></span></label>' +
+    '<div id="aj-metaL" hidden><label>Meta de rotina <span class="req">*</span><select id="aj-meta">' + rot.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.qtd + ' · ' + (ROT_FREQ[m.freq] || m.freq) + ' · ' + (m.tipo === 'Pessoa' ? m.alvo : 'Perfil ' + m.alvo)) + '</option>'; }).join('') + '</select><span class="err" data-ae="idMeta"></span></label></div>' +
+    '<label>Pessoa <span class="req">*</span><select id="aj-email"></select><span class="err" data-ae="email"></span></label>' +
+    '<label>De<input type="date" id="aj-de"><span class="err" data-ae="de"></span></label>' +
+    '<label>Até<input type="date" id="aj-ate"><span class="err" data-ae="ate"></span></label>' +
+    '<label>Motivo (opcional)<input id="aj-motivo" maxlength="200"><span class="err" data-ae="motivo"></span></label></div>' +
+    '<div id="aj-exc" hidden><div class="grid"><label>Quantidade (vazio = igual à meta)<input type="number" id="aj-qtd" min="1" max="9999" step="1"><span class="err" data-ae="qtd"></span></label>' +
+    '<label>Modo<select id="aj-modo"><option value="">Igual à meta</option>' + Object.keys(ROT_MODO).map(function (k) { return '<option value="' + k + '">' + ROT_MODO[k] + '</option>'; }).join('') + '</select><span class="err" data-ae="modo"></span></label></div>' +
+    '<div class="sect">Processos (vazio = igual à meta)</div><div class="grid" id="aj-procs">' + S.procs.map(function (p) { return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"><span><b>' + esc(p) + '</b></span></label>'; }).join('') + '</div><span class="err" data-ae="processos"></span>' +
+    '<div class="sect">Dias da semana (vazio = igual à meta)</div><div class="grid" id="aj-dias">' + caixasDias([]) + '</div><span class="err" data-ae="dias"></span></div>' +
+    '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="aj-ok">Salvar ajuste</button></div>');
+  const tipo = function () {
+    const pes = $('#aj-tipo').value === 'Pessoa';
+    $('#aj-metaL').hidden = !pes; $('#aj-exc').hidden = !pes;
+    $('#aj-email').innerHTML = (pes ? '' : '<option value="*">Todos</option>') + (S.metaUsers || []).map(function (u) { return '<option value="' + esc(u.email) + '">' + esc(u.nome) + '</option>'; }).join('');
+  };
+  tipo(); $('#aj-tipo').onchange = tipo;
+  $('#aj-ok').onclick = salvarAjusteUI;
+}
+async function salvarAjusteUI() {
+  $$('#modal [data-ae]').forEach(function (s) { s.textContent = ''; });
+  const pes = $('#aj-tipo').value === 'Pessoa', marc = function (q) { return $$(q + ' input:checked').map(function (i) { return i.value; }); };
+  const o = { id: '', tipo: $('#aj-tipo').value, idMeta: pes ? $('#aj-meta').value : '*', email: $('#aj-email').value, de: $('#aj-de').value, ate: $('#aj-ate').value, motivo: $('#aj-motivo').value,
+    qtd: pes ? $('#aj-qtd').value : '', modo: pes ? $('#aj-modo').value : '', processos: pes ? marc('#aj-procs') : [], dias: pes ? marc('#aj-dias').map(Number) : [] };
+  const b = $('#aj-ok'); b.disabled = true; b.textContent = 'Salvando…';
+  let r;
+  try { r = await rpc('salvarAjusteMeta', o); } catch (x) { b.disabled = false; b.textContent = 'Salvar ajuste'; return; } // o rpc já mostrou o erro
+  if (!r.ok) {
+    Object.keys(r.erros || {}).forEach(function (k) { const s = $('#modal [data-ae="' + k + '"]'); if (s) s.textContent = r.erros[k]; });
+    toast(r.msg || 'Corrija os campos destacados.', true); b.disabled = false; b.textContent = 'Salvar ajuste'; return;
+  }
+  S.ajustes = r.ajustes; if (r.metas) S.metas = r.metas; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Ajuste salvo. Atualize a tela para ver o progresso.' : 'Ajuste salvo');
+}
+function excluirAjusteUI(id) {
+  modal('<div class="mhd"><h2 id="modalT">Excluir ajuste</h2></div><p>Excluir este ajuste? A meta volta a valer como foi cadastrada.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="ax-ok">Excluir</button></div>');
+  $('#ax-ok').onclick = async function () {
+    $('#ax-ok').disabled = true;
+    let r;
+    try { r = await rpc('excluirAjusteMeta', id); } catch (e) { $('#ax-ok').disabled = false; return; } // o rpc já mostrou o erro
+    if (!r.ok) { toast(r.msg || 'Não foi possível excluir o ajuste.', true); fecharModal(); return; }
+    S.ajustes = r.ajustes; if (r.metas) S.metas = r.metas; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Ajuste excluído. Atualize a tela para ver o progresso.' : 'Ajuste excluído');
+  };
 }
 function abrirMeta(id) {
   const m = id ? (S.metas || []).find(function (x) { return x.id === id; }) : null;
   const hoje = ymd(new Date()), fim = new Date(); fim.setDate(fim.getDate() + 29);
-  const v = m || { tipo: 'Pessoa', alvo: '', qtd: 10, processos: [], ini: hoje, fim: ymd(fim), desc: '', ativa: true };
+  const v = m || { tipo: 'Pessoa', alvo: '', qtd: 10, processos: [], ini: hoje, fim: ymd(fim), desc: '', ativa: true, freq: '', modo: 'Livre', dias: [1, 2, 3, 4, 5] };
+  const freq = v.freq || '', dias = freq && (v.dias || []).length ? v.dias : [1, 2, 3, 4, 5];
   const perfis = []; (S.metaUsers || []).forEach(function (u) { if (perfis.indexOf(u.perfil) < 0) perfis.push(u.perfil); });
   S.metaEd = { id: id || '' };
   modal('<div class="mhd"><h2 id="modalT">' + (m ? 'Editar meta' : 'Nova meta') + '</h2><button type="button" class="btn ico" data-fechar aria-label="Fechar">' + ic('x', 16) + '</button></div>' +
@@ -187,8 +261,11 @@ function abrirMeta(id) {
     '<label><span id="mt-alvoL">Auditor</span> <span class="req">*</span><select id="mt-alvo"></select><span class="err" data-me="alvo"></span></label>' +
     '<label>Quantidade de auditorias <span class="req">*</span><input type="number" id="mt-qtd" min="1" max="9999" step="1" value="' + esc(v.qtd) + '"><span class="err" data-me="qtd"></span></label>' +
     '<label>Início <span class="req">*</span><input type="date" id="mt-ini" value="' + esc(v.ini) + '"><span class="err" data-me="ini"></span></label>' +
-    '<label>Fim <span class="req">*</span><input type="date" id="mt-fim" value="' + esc(v.fim) + '"><span class="err" data-me="fim"></span></label>' +
+    '<label>Fim <span class="req" id="mt-fimR">*</span><input type="date" id="mt-fim" value="' + esc(v.fim || '') + '"><span class="err" data-me="fim"></span></label>' +
+    '<label>Frequência<select id="mt-freq">' + [['', 'Período (início e fim)'], ['Diario', 'Diária'], ['Semanal', 'Semanal']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === freq ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><span class="err" data-me="freq"></span></label>' +
     '<label>Descrição (opcional)<input id="mt-desc" maxlength="200" value="' + esc(v.desc) + '"><span class="err" data-me="desc"></span></label></div>' +
+    '<div id="mt-rot"' + (freq ? '' : ' hidden') + '><div class="grid"><label>Modo<select id="mt-modo">' + Object.keys(ROT_MODO).map(function (k) { return '<option value="' + k + '"' + (k === (v.modo || 'Livre') ? ' selected' : '') + '>' + ROT_MODO[k] + '</option>'; }).join('') + '</select><span class="err" data-me="modo"></span></label></div>' +
+    '<div class="sect">Dias da semana</div><div class="grid" id="mt-dias">' + caixasDias(dias) + '</div><span class="err" data-me="dias"></span></div>' +
     '<div class="sect">Processos (vazio = qualquer processo)</div><div class="grid" id="mt-procs">' + S.procs.map(function (p) {
       return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"' + (v.processos.indexOf(p) > -1 ? ' checked' : '') + '><span><b>' + esc(p) + '</b></span></label>';
     }).join('') + '</div><span class="err" data-me="processos"></span>' +
@@ -200,15 +277,22 @@ function abrirMeta(id) {
     sel.innerHTML = '<option value="">Selecione…</option>' + lista.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (String(v.alvo).toLowerCase() === String(x[0]).toLowerCase() && v.tipo === t ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('');
   };
   alvos(); $('#mt-tipo').onchange = alvos;
+  const rotina = function () {
+    const f = $('#mt-freq').value, md = $('#mt-modo'), todos = md.querySelector('option[value="Todos"]');
+    $('#mt-rot').hidden = !f; $('#mt-fimR').hidden = !!f; todos.disabled = f === 'Semanal';
+    if (todos.disabled && md.value === 'Todos') md.value = 'Livre';
+  };
+  rotina(); $('#mt-freq').onchange = rotina;
   $('#mt-ok').onclick = salvarMetaUI;
 }
 async function salvarMetaUI() {
   $$('#modal [data-me]').forEach(function (s) { s.textContent = ''; });
-  const o = { id: S.metaEd.id, tipo: $('#mt-tipo').value, alvo: $('#mt-alvo').value, qtd: $('#mt-qtd').value, ini: $('#mt-ini').value, fim: $('#mt-fim').value, desc: $('#mt-desc').value, ativa: $('#mt-ativa').checked, processos: $$('#mt-procs input:checked').map(function (i) { return i.value; }) };
+  const o = { id: S.metaEd.id, tipo: $('#mt-tipo').value, alvo: $('#mt-alvo').value, qtd: $('#mt-qtd').value, ini: $('#mt-ini').value, fim: $('#mt-fim').value, desc: $('#mt-desc').value, ativa: $('#mt-ativa').checked, processos: $$('#mt-procs input:checked').map(function (i) { return i.value; }), freq: $('#mt-freq').value };
+  if (o.freq) { o.modo = $('#mt-modo').value; o.dias = $$('#mt-dias input:checked').map(function (i) { return Number(i.value); }); }
   const e = {};
   if (!o.alvo) e.alvo = 'Selecione para quem é a meta.';
   if (vazio(o.qtd) || !(Number(o.qtd) >= 1) || Math.floor(Number(o.qtd)) !== Number(o.qtd) || Number(o.qtd) > 9999) e.qtd = 'Informe um número inteiro entre 1 e 9999.';
-  if (!o.ini) e.ini = 'Informe a data inicial.'; if (!o.fim) e.fim = 'Informe a data final.';
+  if (!o.ini) e.ini = 'Informe a data inicial.'; if (!o.fim && !o.freq) e.fim = 'Informe a data final.';
   if (o.ini && o.fim && o.ini > o.fim) e.fim = 'A data final deve ser igual ou posterior à inicial.';
   const mostra = function (er) { Object.keys(er).forEach(function (k) { const s = $('#modal [data-me="' + k + '"]'); if (s) s.textContent = er[k]; }); };
   if (Object.keys(e).length) { mostra(e); toast('Corrija os campos destacados.', true); return; }
@@ -216,7 +300,7 @@ async function salvarMetaUI() {
   try {
     const r = await rpc('salvarMeta', o);
     if (!r.ok) { if (r.erros) mostra(r.erros); toast(r.msg || 'O servidor recusou a meta.', true); b.disabled = false; b.textContent = 'Salvar meta'; return; }
-    S.metas = r.metas; fecharModal(); desenharMetas(); toast('Meta salva');
+    if (r.metas) S.metas = r.metas; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Meta salva. Atualize a tela para ver o progresso.' : 'Meta salva');
   } catch (x) { b.disabled = false; b.textContent = 'Salvar meta'; }
 }
 async function excluirMetaUI(id) {
@@ -227,7 +311,7 @@ async function excluirMetaUI(id) {
     try {
       const r = await rpc('excluirMeta', id);
       if (!r.ok) { toast(r.msg, true); fecharModal(); return; }
-      S.metas = r.metas; fecharModal(); desenharMetas(); toast('Meta excluída');
+      if (r.metas) S.metas = r.metas; if (r.ajustes) S.ajustes = r.ajustes; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Meta excluída. Atualize a tela para ver o progresso.' : 'Meta excluída');
     } catch (e) { $('#mx-ok').disabled = false; }
   };
 }
@@ -366,6 +450,8 @@ document.addEventListener('click', function (e) {
   if (t.closest('[data-meta-n]')) { abrirMeta(''); return; }
   const me = t.closest('[data-meta-e]'); if (me) { abrirMeta(me.dataset.metaE); return; }
   const mx = t.closest('[data-meta-x]'); if (mx) { excluirMetaUI(mx.dataset.metaX); return; }
+  if (t.closest('[data-aj-n]')) { abrirAjuste(); return; }
+  const ax = t.closest('[data-aj-x]'); if (ax) { excluirAjusteUI(ax.dataset.ajX); return; }
   if (t.closest('[data-fechar]')) { fecharModal(); return; }
   if (t.id === 'modal') fecharModal();
 });

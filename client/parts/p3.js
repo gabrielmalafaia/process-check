@@ -30,7 +30,7 @@ async function loadMatriz() {
   if (!S.procs.length) { el.innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados na Matriz.') + '</div>'; return; }
   const chips = S.procs.map(function (p) { return '<button type="button" class="chip ' + (p === proc ? 'on' : '') + '" data-p="' + esc(p) + '">' + esc(p) + '</button>'; }).join(' ');
   const nota = '<div class="legend lnotas"><span>Conforme: ' + S.cfg.NOTA_MEDIA_PCT + '% ou mais</span><span>Em observação: ' + S.cfg.NOTA_CORTE_PCT + '% até menos de ' + S.cfg.NOTA_MEDIA_PCT + '%</span><span>Inconforme: abaixo de ' + S.cfg.NOTA_CORTE_PCT + '%</span><span>Vencido: mais de ' + S.cfg.DIAS_VIDA_UTIL_AUDITORIA + ' dias</span></div>';
-  el.innerHTML = '<div id="mbanner"></div><div class="card"><div class="toolbar">' + chips + '</div><div class="toolbar mfil" id="mleg"></div>' + nota +
+  el.innerHTML = '<div id="mbanner"></div>' + avisoJanelaMatriz() + '<div class="card"><div class="toolbar">' + chips + '</div><div class="toolbar mfil" id="mleg"></div>' + nota +
     '<small class="muted">' + (tipoProc(proc) ? 'Cada card é ' + (tipoProc(proc) === 'Doca' ? 'uma doca' : 'um cluster') + '.' : 'Cada card é o time de um líder.') + (pode('auditar') ? ' Clique para auditar.' : '') + '</small><div id="mg" class="mgrid" style="margin-top:12px">' + skel(6, 'sk-card') + '</div></div>';
   $$('#v-matriz .toolbar:first-child .chip').forEach(function (b) { b.onclick = function () { S.mp = b.dataset.p; S.mFiltro = ''; loadMatriz(); }; });
   $('#mleg').onclick = function (e) { const b = e.target.closest('[data-mf]'); if (!b) return; S.mFiltro = b.dataset.mf; if (S.mx[S.mp]) desenharMatriz(S.mx[S.mp]); };
@@ -63,10 +63,37 @@ async function loadMinhas() {
   const antes = prog ? '<div class="sect">' + esc(tr('Programadas pela liderança')) + '</div>' + prog : '';
   if (S.metasNovas > 0 || pg.some(function (m) { return m.nova; })) { rpc('marcarMetasVistas').then(function () { S.metasNovas = 0; renderNav(); }).catch(function () { /* o contador volta no próximo ciclo */ }); }
   el.innerHTML = antes + (prog && ms.length ? '<div class="sect">' + esc(tr('Metas individuais')) + '</div>' : '') + ms.map(function (m) {
+    if (m.rotina) return cartaoRotina(m);
     const p = Math.min(100, m.feito / m.qtd * 100);
     return '<div class="card"><div class="hd"><div><b>' + m.qtd + ' auditoria(s)' + (m.processos.length ? ' em ' + esc(m.processos.join(', ')) : ' em qualquer processo') + '</b><br><small class="muted">' + fmtD(m.ini) + ' a ' + fmtD(m.fim) + (m.desc ? ' · ' + esc(m.desc) : '') + '</small></div>' + pill(m.status, TXT_META[m.status]) + '</div>' +
       '<div class="meta-t"><span class="nm"><b>' + m.feito + '</b> de ' + m.qtd + '</span>' + meter(p, m.status) + '<span class="num">' + Math.round(p) + '%</span></div></div>';
   }).join('') || (prog ? '' : '<div class="card">' + vz('Você não tem metas ativas no momento.') + '</div>');
+}
+
+/** v11 (bloco F): cartão da meta de rotina em Minhas metas (hoje, o que falta, repetidas e os últimos 7 dias ou semanas). */
+function cartaoRotina(m) {
+  const h = m.hoje || {}, q = h.qtd || 0, p = q ? Math.min(100, h.feito / q * 100) : 0;
+  const tom = function (st) { return tr(TXT_META[st] || st); };
+  const marcas = (m.ult7 || []).map(function (u) { const t = fmtD(u.dia) + ' · ' + tom(u.status); return '<span class="' + esc(u.status) + '" role="img" title="' + esc(t) + '" aria-label="' + esc(t) + '"></span>'; }).join('');
+  return '<div class="card"><div class="hd"><div><b>' + esc(m.qtd + ' ' + tr('auditoria(s)')) + '</b> <span class="tag-t">' + esc(tr(ROT_FREQ[m.freq] || m.freq)) + '</span> <span class="tag-t">' + esc(tr(ROT_MODO[m.modo] || m.modo)) + '</span>' +
+    '<br><small class="muted">' + esc(m.processos.length ? m.processos.join(', ') : tr('Todos os processos')) + (m.desc ? ' · ' + esc(m.desc) : '') + '</small></div>' + pill(h.status, tom(h.status)) + '</div>' +
+    '<div class="meta-t"><span class="nm">' + esc(tpl(tr(m.freq === 'Semanal' ? 'Esta semana: {0} de {1}' : 'Hoje: {0} de {1}'), [h.feito, q])) + '</span>' + meter(p, h.status) + '<span class="num">' + Math.round(p) + '%</span></div>' +
+    ((h.falta || []).length ? '<div class="muted">' + esc(tpl(tr('Faltam: {0}'), [h.falta.join(', ')])) + '</div>' : '') +
+    ((h.repetidas || []).length ? '<div class="muted">' + esc(tpl(tr('Repetidas (não contam): {0}'), [h.repetidas.join(', ')])) + '</div>' : '') +
+    '<div class="ult7" data-ult7>' + marcas + '</div></div>';
+}
+/* v11 (bloco F): aviso da meta de rotina no formulário. Uma chamada por processo aberto; a falha só deixa o aviso vazio. */
+const AV_ROT = { chave: '', txt: '' };
+function textoAvisoRotina(r) {
+  const t = ((r && r.avisos) || []).map(function (x) { return x.tipo === 'repetida' ? tr('Este processo já foi auditado no ciclo do rodízio: a auditoria será gravada, mas não conta para a meta.') : tpl(tr('Para a meta de hoje ainda faltam: {0}'), [(x.procs || []).join(', ')]); });
+  return t.filter(function (x, i) { return t.indexOf(x) === i; }).join(' ');
+}
+function pedirAvisoRotina(F) {
+  if (!F.processo) { AV_ROT.chave = ''; AV_ROT.txt = ''; return; }
+  const chave = F.cid + '|' + F.processo; if (AV_ROT.chave === chave) return;
+  AV_ROT.chave = chave; AV_ROT.txt = '';
+  rpc('avisoRotina', F.processo).then(function (r) { if (AV_ROT.chave !== chave) return; AV_ROT.txt = textoAvisoRotina(r); const el = $('#avRot'); if (el) el.textContent = AV_ROT.txt; })
+    .catch(function () { if (AV_ROT.chave === chave) { AV_ROT.chave = ''; AV_ROT.txt = ''; } /* o aviso é só ajuda (o servidor decide ao gravar e registra a falha); a próxima renderização tenta de novo */ });
 }
 
 /* ---------- formulário de auditoria (1 a N colaboradores) ---------- */
@@ -112,7 +139,7 @@ function removerColab(F, nome) {
 }
 function novoForm(p, chave) {
   // cid: identifica este formulário; se o envio for repetido (rede caiu, erro depois de gravar), o servidor não grava duas vezes
-  const F = { processo: p || S.procs[0] || '', doca: '', colaboradores: [], lider: '', turno: '', obs: '', resp: {}, k: '', err: {}, faltam: [], busy: false, cid: 'f-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
+  const F = { processo: p || S.procs[0] || '', doca: '', colaboradores: [], lider: '', turno: '', obs: '', resp: {}, t: {}, k: '', err: {}, faltam: [], busy: false, cid: 'f-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
   if (chave) { if (tipoProc(F.processo)) aplicarDoca(F, chave); else aplicarLider(F, chave); }
   S.F = F;
 }
@@ -122,6 +149,9 @@ function aplicarEstado(F, r) {
   F.colaboradores = cols.map(String).filter(function (n, i, a) { return a.indexOf(n) === i && infoColab(n); }).slice(0, multi(F.processo) ? MAX_COLAB : 1);
   F.lider = typeof r.lider === 'string' ? r.lider : F.lider; F.turno = typeof r.turno === 'string' ? r.turno : F.turno;
   F.obs = typeof r.obs === 'string' ? r.obs : ''; F.resp = r.resp && typeof r.resp === 'object' ? r.resp : {};
+  // v11 (R3): horário de cada resposta; do rascunho só entram números
+  F.t = {};
+  if (r.t && typeof r.t === 'object') Object.keys(r.t).forEach(function (k) { if (typeof r.t[k] === 'number' && isFinite(r.t[k])) F.t[k] = r.t[k]; });
 }
 const temResp = function (F) { return Object.keys(F.resp).length > 0 || !!F.obs; };
 async function sincronizarChave() {
@@ -190,7 +220,8 @@ function renderForm(rolar) {
     '<div class="lab">Líder' + (d.lideres.length > 1 ? 'es' : '') + '<div class="ro">' + esc(d.lideres.join('; ') || '—') + '</div></div>' :
     '<label>Líder' + (tipo ? '' : ' (do time)') + '<select data-f="lider" class="' + inv('lider') + '">' + opts(lideres().map(function (p) { return p.Nome; }), F.lider) + '</select>' + em('lider') + '</label>';
   const turnoNota = d.turnos.length > 1 ? '<small class="muted">Colaboradores de turnos diferentes: escolha o turno desta auditoria.</small>' : '';
-  $('#v-form').innerHTML = (nErr ? '<div class="alert" id="falerta">' + ic('alert', 16) + '<span>Há campos obrigatórios pendentes. Corrija os itens destacados em vermelho.</span></div>' : '') +
+  pedirAvisoRotina(F);
+  $('#v-form').innerHTML = avisoJanelaForm(F.processo) + '<div id="avRot" role="status" aria-live="polite">' + esc(AV_ROT.chave === F.cid + '|' + F.processo ? AV_ROT.txt : '') + '</div>' + (nErr ? '<div class="alert" id="falerta">' + ic('alert', 16) + '<span>Há campos obrigatórios pendentes. Corrija os itens destacados em vermelho.</span></div>' : '') +
     '<div class="card grid">' +
     '<label>Processo' + star + '<select data-f="processo" class="' + inv('processo') + '">' + opts(S.procs, F.processo) + '</select>' + em('processo') + '</label>' +
     (tipo ? '<label>' + (tipo === 'Doca' ? 'Doca' : 'Cluster') + star + '<select data-f="doca" class="' + inv('doca') + '">' + optsEst(tipo, F.doca) + '</select>' + em('doca') + '</label>' : '') +
@@ -204,7 +235,7 @@ function renderForm(rolar) {
     '<div class="card">' + (E.itens ? '<div class="alert">' + ic('alert', 16) + '<span>' + esc(E.itens) + '</span></div>' : '') +
     (Object.keys(g).map(function (k) {
       return '<div class="sub">' + esc(nomeSub(procF, k)) + '</div>' + g[k].map(function (i) {
-        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span>' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
+        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span class="it-t">' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
       }).join('');
     }).join('') || '<p>Nenhum item cadastrado para este processo.</p>') +
     '<label style="margin-top:12px">Observações (máx. 500)<textarea data-f="obs" rows="3" class="' + inv('obs') + '">' + esc(F.obs) + '</textarea>' + em('obs') + '</label></div>' +
@@ -241,13 +272,13 @@ function auto() {
   const s = $('#sv'); if (s) s.textContent = 'Salvando…';
   tmr = setTimeout(function () { salvarRasc(false); }, 1200);
 }
-const estadoRasc = function (F) { return { colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, obs: F.obs, resp: F.resp }; };
+const estadoRasc = function (F) { return { colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, obs: F.obs, resp: F.resp, t: F.t }; };
 async function salvarRasc(manual) {
   const F = S.F; if (!F || F.busy || (!manual && (F.sync || F.noAuto === chaveF(F)))) return;
   const chave = chaveF(F);
   if (!chave) { if (manual) toast(tipoProc(F.processo) ? 'Selecione ' + (tipoProc(F.processo) === 'Doca' ? 'a doca' : 'o cluster') + ' antes de salvar o rascunho.' : 'Selecione o colaborador antes de salvar o rascunho.', true); return; }
   pend = rpc('salvarRascunho', { processo: F.processo, chave: chave, estado: estadoRasc(F) });
-  try { await pend; } catch (e) { const sf = $('#sv'); if (sf) sf.textContent = 'Falha ao salvar o rascunho'; return; }
+  try { await pend; } catch (e) { const sf = $('#sv'); if (sf) sf.textContent = 'Falha ao salvar o rascunho'; if (manual) toast(e.message || 'Falha ao salvar o rascunho', true); return; }
   const s = $('#sv'); if (s) s.textContent = 'Rascunho salvo ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
   if (manual) toast('Rascunho salvo');
 }
@@ -277,8 +308,8 @@ async function finalizar() {
   const bf = $('#bFin'); if (bf) { bf.disabled = true; bf.textContent = 'Salvando…'; }
   try {
     await pend.catch(function () {});
-    const respostas = itens.map(function (i) { const r = F.resp[i._row]; return { k: i._row, id: i.ID_Subprocesso, ok: r === 'na' ? null : r }; }); // id: o servidor confere que a linha ainda é o mesmo item
-    const r = await rpc('salvarAuditoria', { processo: F.processo, doca: F.doca, colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, observacoes: F.obs, respostas: respostas, clientId: F.cid });
+    const respostas = itens.map(function (i) { const r = F.resp[i._row], o = { k: i._row, id: i.ID_Subprocesso, ok: r === 'na' ? null : r }; if (typeof (F.t || {})[i._row] === 'number') o.t = F.t[i._row]; return o; }); // id: o servidor confere que a linha ainda é o mesmo item
+    const r = await rpc('salvarAuditoria', { processo: F.processo, doca: F.doca, colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, observacoes: F.obs, respostas: respostas, relogio: Date.now(), clientId: F.cid });
     if (!r.ok) { F.busy = false; F.err = r.erros || {}; F.faltam = r.faltam || []; renderForm(true); toast('O servidor recusou a auditoria. Corrija os campos destacados.', true); return; }
     toast('Auditoria salva: ' + String(r.pct).replace('.', ',') + '% — ' + r.status); S.F = null; S.mx = {}; nav('matriz');
   } catch (e) { F.busy = false; if (bf) { bf.disabled = false; bf.textContent = 'Finalizar auditoria'; } }
@@ -297,6 +328,7 @@ document.addEventListener('change', async function (e) {
   const F = S.F;
   if (t.dataset.q) {
     F.resp[t.dataset.q] = t.value === '1' ? true : t.value === '0' ? false : 'na'; F.rev = (F.rev || 0) + 1;
+    F.t = F.t || {}; F.t[t.dataset.q] = Date.now(); // v11 (R3): o servidor valida e corrige o relógio
     if (F.err) delete F.err.itens;
     const se = $('#v-form [data-ferr="itens"]'); if (se) se.textContent = '';
     const al = $('#falerta'); if (al && !Object.keys(F.err || {}).length) al.remove();
@@ -307,7 +339,7 @@ document.addEventListener('change', async function (e) {
   const f = t.dataset.f; if (!f) return;
   if (f === 'obs' || f === 'turno' || (f === 'lider' && tipoProc(F.processo))) { F[f] = t.value; if (f === 'obs') F.rev = (F.rev || 0) + 1; if (f === 'turno') F.turnoEsc = true; limparErroCampo(t); auto(); return; }
   if (f === 'processo') {
-    F.processo = t.value; F.doca = ''; F.resp = {}; F.k = ''; F.faltam = []; F.err = {}; F.obs = '';
+    F.processo = t.value; F.doca = ''; F.resp = {}; F.t = {}; F.k = ''; F.faltam = []; F.err = {}; F.obs = '';
     if (!multi(F.processo)) F.colaboradores = F.colaboradores.slice(0, 1);
     F.lider = ''; F.turno = ''; F.turnoEsc = false; sincDerivados(F);
     renderForm(); if (await sincronizarChave()) renderForm(); return;
@@ -394,10 +426,10 @@ document.addEventListener('input', function (e) {
 const SCH = {
   Cad_Estrutura: [['Tipo', ['Doca', 'Cluster'], 1, 'Tipo'], ['Identificador', 'text', 1, 'Identificador (ex: A-10)'], ['Cor', 'COR', 1, 'Cor'], ['Simbolo', 'SIMB', 1, 'Símbolo'], ['Lider_Padrao', 'LIDER', 0, 'Líder padrão'], ['Turno_Padrao', 'TURNO', 0, 'Turno padrão']],
   Cad_Pessoas: [['Nome', 'text', 1, 'Nome'], ['Cargo', ['Líder', 'Colaborador'], 1, 'Cargo'], ['Turno', 'TURNO', 1, 'Turno'], ['Lider', 'LIDER', 0, 'Líder (obrigatório p/ colaborador)'], ['Status_Ativo', ['Sim', 'Não'], 1, 'Ativo']],
-  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Crítico'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)']]
+  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Peso: Crítico (Sim) ou Importante (Não)'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)']]
 };
 /** Feedback imediato: só Site Leader e Admin (permissão de obrigações) veem e definem o campo; o servidor também não o envia aos outros. */
-function campoCadVisivel(c) { return c[0] !== 'Feedback_Imediato' || pode('obrigacoes'); }
+function campoCadVisivel(c) { return c[0] !== 'Feedback_Imediato'; } // v11: a marcação foi unificada no Crítico e saiu da tela
 const ABA_NOME = { Cad_Estrutura: 'Docas e clusters', Cad_Pessoas: 'Pessoas', Cad_Processos_Perguntas: 'Perguntas' };
 const ABA_NOVO = { Cad_Estrutura: 'Nova doca ou cluster', Cad_Pessoas: 'Nova pessoa', Cad_Processos_Perguntas: 'Nova pergunta' };
 const ABA_EDIT = { Cad_Estrutura: 'Editar doca ou cluster', Cad_Pessoas: 'Editar pessoa', Cad_Processos_Perguntas: 'Editar pergunta' };
@@ -659,9 +691,158 @@ document.addEventListener('input', function (e) {
 
 /* ---------- configurações ---------- */
 function loadCfg() {
-  $('#v-cfg').innerHTML = '<div id="cfgBase"></div><div id="emailRel"></div>';
-  if (pode('config')) loadCfgBase();
+  $('#v-cfg').innerHTML = '<div id="cfgBase"></div><div id="cfgFb"></div><div id="cfgJanela"></div><div id="emailRel"></div>';
+  if (pode('config')) { loadCfgBase(); loadParamsFb(); loadJanelas(); }
   if (pode('email_rel')) carregarEmailRel();
+}
+/* v11: parâmetros de feedback (padrão global e exceção do Hub; o servidor decide quem edita cada um) */
+const FB_PAR = [
+  ['FEEDBACK_MIN_AUDITORIAS', 'Auditorias abaixo da nota de corte que geram o feedback', 1, 50, '1'],
+  ['FB_JANELA_DIAS', 'Janela para contar as auditorias (dias)', 1, 365, '1'],
+  ['FB_NOTA_CORTE_PCT', 'Nota de corte dos itens Importantes (%)', 0.1, 100, 'any'],
+  ['FB_MIN_CRITICOS', 'Auditorias com item crítico reprovado que geram o feedback', 1, 50, '1'],
+  ['FB_PRAZO_DIAS', 'Prazo para registrar o feedback (dias)', 1, 90, '1']
+];
+async function loadParamsFb() {
+  const el = $('#cfgFb'); if (!el) return;
+  el.innerHTML = '<div class="card" style="max-width:760px">' + skel(3) + '</div>';
+  let r;
+  try { r = await rpc('getParamsFeedback'); } catch (e) { el.innerHTML = '<div class="card" style="max-width:760px" role="alert">Não foi possível carregar os parâmetros de feedback.</div>'; return; }
+  if (!$('#cfgFb')) return;
+  const campos = function (esc0, vals, ph) {
+    return FB_PAR.map(function (c) {
+      const id = 'pf' + esc0 + '_' + c[0];
+      return '<label for="' + id + '">' + esc(c[1]) + (esc0 === 'g' ? ' <span class="req">*</span>' : '') + '<input type="number" id="' + id + '" data-pf="' + c[0] + '" min="' + c[2] + '" max="' + c[3] + '" step="' + c[4] + '" aria-describedby="' + id + '_e" value="' + esc(vals[c[0]]) + '"' + (ph ? ' placeholder="' + esc(String(ph[c[0]])) + '"' : '') + '><span class="err" id="' + id + '_e"></span></label>';
+    }).join('');
+  };
+  const secao = function (esc0, titulo, texto, vals, ph) {
+    return '<div class="card" style="max-width:760px" data-pfsec="' + esc0 + '"><b role="heading" aria-level="3">' + esc(titulo) + '</b><p class="muted">' + esc(texto) + '</p><div class="grid">' + campos(esc0, vals, ph) + '</div>' +
+      '<div style="margin-top:10px"><button type="button" class="btn pri" data-pfsalvar="' + esc0 + '">Salvar parâmetros</button></div></div>';
+  };
+  el.innerHTML = '<div class="card" style="max-width:760px"><b role="heading" aria-level="2">Parâmetros de feedback</b><p class="muted">Um item crítico reprovado gera o feedback pela contagem de críticos. Sem crítico reprovado, vale a nota só dos itens Importantes comparada com a nota de corte. A contagem de críticos zera quando um feedback do colaborador é registrado.</p></div>' +
+    (r.podeGlobal ? secao('g', 'Padrão para todos os Hubs', 'Vale para os Hubs que não têm exceção.', r.global, null) : '') +
+    (r.podeHub ? secao('h', 'Exceção deste Hub', 'Deixe em branco para usar o padrão (o valor em uso aparece no campo vazio).', r.doHub, r.efetivo) : '') +
+    (!r.podeGlobal && !r.podeHub ? '<div class="card" style="max-width:760px"><p class="muted">Parâmetros em uso: ' + FB_PAR.map(function (c) { return esc(c[1]) + ': ' + esc(String(r.efetivo[c[0]])); }).join('; ') + '.</p></div>' : '');
+  $$('#cfgFb [data-pfsalvar]').forEach(function (b) { b.onclick = function () { salvarParamsFb(b.getAttribute('data-pfsalvar')); }; });
+}
+async function salvarParamsFb(esc0) {
+  const sec = $('#cfgFb [data-pfsec="' + esc0 + '"]'), valores = {}, b = sec.querySelector('[data-pfsalvar]');
+  sec.querySelectorAll('[data-pf]').forEach(function (i) { valores[i.getAttribute('data-pf')] = i.value.trim(); i.removeAttribute('aria-invalid'); $('#' + i.id + '_e').textContent = ''; });
+  b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const r = await rpc('salvarParamsFeedback', { escopo: esc0 === 'g' ? 'global' : 'hub', valores: valores });
+    if (!r.ok) {
+      const er = r.erros || {}, prim = Object.keys(er)[0];
+      Object.keys(er).forEach(function (k) { const i = sec.querySelector('[data-pf="' + k + '"]'); if (i) { i.setAttribute('aria-invalid', 'true'); $('#' + i.id + '_e').textContent = er[k]; } });
+      toast(r.msg || 'Corrija os campos destacados.', true);
+      if (prim) { const i = sec.querySelector('[data-pf="' + prim + '"]'); if (i) i.focus(); }
+      return;
+    }
+    toast('Parâmetros de feedback salvos.');
+    loadParamsFb();
+  } catch (e) { toast(e.message || 'Não foi possível salvar.', true); }
+  finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Salvar parâmetros'; } }
+}
+/* v11 (R5): janela de horário por processo. O navegador só avisa; quem decide é o servidor. */
+const DIAS_J = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+/** Mesmo formato do servidor (lerJanela_): HH:MM-HH:MM|dias. Inválido = null (o servidor também ignora). */
+function lerJanelaCli(txt) {
+  const m = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})(?:\|([1-7](?:,[1-7])*))?$/.exec(String(txt == null ? '' : txt).trim());
+  if (!m || Number(m[1]) > 23 || Number(m[3]) > 23 || Number(m[2]) > 59 || Number(m[4]) > 59) return null;
+  const ini = Number(m[1]) * 60 + Number(m[2]), fim = Number(m[3]) * 60 + Number(m[4]);
+  const dias = m[5] ? m[5].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7];
+  if (ini === fim || dias.some(function (d, i) { return dias.indexOf(d) !== i; })) return null;
+  return { ini: ini, fim: fim, dias: dias, txtIni: m[1] + ':' + m[2], txtFim: m[3] + ':' + m[4] };
+}
+/** Dia ISO e minutos de agora no fuso do servidor (tz do bootstrap). Sem Intl: null (sem aviso). */
+function agoraTz() {
+  try {
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: S.tz || undefined, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    const dia = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1;
+    return dia ? { dia: dia, min: (Number(p.hour) % 24) * 60 + Number(p.minute) } : null;
+  } catch (e) { return null; }
+}
+/** A janela do processo, se ele estiver fora dela agora; senão null. */
+function janelaFechadaAgora(proc) {
+  const j = lerJanelaCli((S.janelas || {})[proc]), ag = j ? agoraTz() : null;
+  if (!j || !ag) return null;
+  const tem = function (d) { return j.dias.indexOf(d) > -1; };
+  const aberta = j.ini < j.fim ? tem(ag.dia) && ag.min >= j.ini && ag.min < j.fim : (tem(ag.dia) && ag.min >= j.ini) || (tem(ag.dia === 1 ? 7 : ag.dia - 1) && ag.min < j.fim);
+  return aberta ? null : j;
+}
+function faixaJ(j) { return j.txtIni + ' ' + tr('às') + ' ' + j.txtFim; }
+function avisoJanelaMatriz() {
+  if (!pode('auditar')) return '';
+  const f = S.procs.map(function (p) { const j = janelaFechadaAgora(p); return j ? p + ' (' + faixaJ(j) + ')' : ''; }).filter(Boolean);
+  return f.length ? '<div class="note warn" data-janela-aviso style="margin-bottom:12px">' + ic('clock', 16) + '<span><span>Fora da janela de horário agora:</span> ' + esc(f.join('; ')) + '</span></div>' : '';
+}
+function avisoJanelaForm(proc) {
+  const j = janelaFechadaAgora(proc); if (!j) return '';
+  return '<div class="note warn" data-janela-aviso style="margin-bottom:12px">' + ic('clock', 16) + '<span>' +
+    (pode('auditar_fora_janela') ? '<span>Fora da janela de horário: seu perfil pode auditar mesmo assim (fica registrado).</span>' : '<span>Fora da janela de horário:</span> ' + esc(faixaJ(j))) + '</span></div>';
+}
+async function loadJanelas() {
+  const el = $('#cfgJanela'); if (!el) return;
+  el.innerHTML = '<div class="card" style="max-width:760px">' + skel(3) + '</div>';
+  let r;
+  try { r = await rpc('getJanelas'); } catch (e) { el.innerHTML = '<div class="card" style="max-width:760px" role="alert">Não foi possível carregar as janelas de horário.</div>'; return; }
+  if (!$('#cfgJanela')) return;
+  const procs = Object.keys(r.efetivo || {});
+  const linhaJ = function (s0, p, n, txt) {
+    const livre = s0 === 'h' && String(txt || '').toUpperCase() === 'LIVRE', j = livre ? null : lerJanelaCli(txt), id = 'jn' + s0 + n, dis = livre ? ' disabled' : '';
+    const dias = DIAS_J.map(function (d, i) { return '<label class="perm"><input type="checkbox" data-jdia="' + (i + 1) + '"' + (!j || j.dias.indexOf(i + 1) > -1 ? ' checked' : '') + dis + '><span>' + d + '</span></label>'; }).join('');
+    return '<fieldset data-jproc="' + esc(p) + '" style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0"><legend><b>' + esc(p) + '</b></legend><div class="toolbar">' +
+      '<label for="' + id + 'i">Início</label><input type="time" id="' + id + 'i" data-jini aria-describedby="' + id + 'e" value="' + (j ? j.txtIni : '') + '"' + dis + '>' +
+      '<label for="' + id + 'f">Fim</label><input type="time" id="' + id + 'f" data-jfim aria-describedby="' + id + 'e" value="' + (j ? j.txtFim : '') + '"' + dis + '>' + dias +
+      (s0 === 'h' ? '<label class="perm"><input type="checkbox" data-jlivre' + (livre ? ' checked' : '') + '><span>Sem janela</span></label>' : '') +
+      '</div><span class="err" id="' + id + 'e" data-jerr>' + (txt && !livre && !j ? esc('Valor inválido na planilha (ignorado): ' + txt) : '') + '</span></fieldset>';
+  };
+  const secao = function (s0, titulo, texto, vals) {
+    return '<div class="card" style="max-width:760px" data-jsec="' + s0 + '"><b role="heading" aria-level="3">' + esc(titulo) + '</b><p class="muted">' + esc(texto) + '</p>' +
+      procs.map(function (p, n) { return linhaJ(s0, p, n, vals[p]); }).join('') +
+      '<div style="margin-top:10px"><button type="button" class="btn pri" data-jsalvar="' + s0 + '">Salvar janelas</button></div></div>';
+  };
+  const emUso = function () {
+    return '<div class="card" style="max-width:760px"><ul class="muted">' + procs.map(function (p) { const j = lerJanelaCli(r.efetivo[p]); return '<li>' + esc(p) + ': <span>' + (j ? esc(faixaJ(j)) : 'Sem janela') + '</span></li>'; }).join('') + '</ul></div>';
+  };
+  el.innerHTML = '<div class="card" style="max-width:760px"><b role="heading" aria-level="2">Janela de horário por processo</b><p class="muted">Fora da janela, a auditoria nova e o rascunho novo são recusados. Quem tem a permissão de auditar fora da janela pode auditar, e cada uso fica registrado. Uma faixa que passa da meia-noite vale para o dia em que começa.</p></div>' +
+    (r.podeGlobal ? secao('g', 'Padrão para todos os Hubs', 'Vale para os Hubs que não têm exceção.', r.global || {}) : '') +
+    (r.podeHub ? secao('h', 'Exceção deste Hub', 'Deixe em branco para usar o padrão. "Sem janela" libera o processo neste Hub.', r.doHub || {}) : '') +
+    (!r.podeGlobal && !r.podeHub ? emUso() : '');
+  el.onchange = function (e) {
+    const c = e.target; if (!c.matches || !c.matches('[data-jlivre]')) return;
+    c.closest('[data-jproc]').querySelectorAll('[data-jini],[data-jfim],[data-jdia]').forEach(function (i) { i.disabled = c.checked; });
+  };
+  $$('#cfgJanela [data-jsalvar]').forEach(function (b) { b.onclick = function () { salvarJanelasCli(b.getAttribute('data-jsalvar')); }; });
+}
+async function salvarJanelasCli(s0) {
+  const sec = $('#cfgJanela [data-jsec="' + s0 + '"]'), b = sec.querySelector('[data-jsalvar]'), valores = {}, linhas = $$('#cfgJanela [data-jsec="' + s0 + '"] [data-jproc]');
+  linhas.forEach(function (l) {
+    const p = l.getAttribute('data-jproc'), ini = l.querySelector('[data-jini]').value.trim(), fim = l.querySelector('[data-jfim]').value.trim(), lv = l.querySelector('[data-jlivre]');
+    l.querySelector('[data-jini]').removeAttribute('aria-invalid'); l.querySelector('[data-jerr]').textContent = '';
+    if (lv && lv.checked) { valores[p] = 'LIVRE'; return; }
+    if (!ini && !fim) { valores[p] = ''; return; }
+    const dias = Array.from(l.querySelectorAll('[data-jdia]')).filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-jdia'); });
+    valores[p] = ini + '-' + fim + (dias.length === 7 ? '' : '|' + dias.join(','));
+  });
+  b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const r = await rpc('salvarJanelas', { escopo: s0 === 'g' ? 'global' : 'hub', valores: valores });
+    if (!r.ok) {
+      const er = r.erros || {}; let prim = null;
+      linhas.forEach(function (l) {
+        const m = er[l.getAttribute('data-jproc')]; if (!m) return;
+        const i = l.querySelector('[data-jini]'); i.setAttribute('aria-invalid', 'true'); l.querySelector('[data-jerr]').textContent = m; if (!prim) prim = i;
+      });
+      toast(r.msg || 'Corrija os campos destacados.', true);
+      if (prim) prim.focus();
+      return;
+    }
+    toast('Janelas de horário salvas');
+    loadJanelas();
+  } catch (e) { toast(e.message || 'Não foi possível salvar.', true); }
+  finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Salvar janelas'; } }
 }
 function loadCfgBase() {
   $('#cfgBase').innerHTML = '<div class="card grid" style="max-width:760px">' +

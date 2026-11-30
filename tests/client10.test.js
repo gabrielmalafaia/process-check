@@ -109,29 +109,29 @@ const aba = async (t, id) => { await t.click('#pgTab-' + id); };
     const A = cen(); const t = await abrir(A, 'sl@x.com'); await t.nav('programacao'); await aba(t, 'feedbacks');
     ok(!/Auditado por/.test(t.$('#pgPainel').textContent)); ok(!/Audi Um|aud1@x\.com/.test(JSON.stringify(t.win.__S.fbl.pendencias)), 'o dado chegou ao navegador'); // "responsaveis" lista quem pode ser designado: não é quem auditou
   });
-  // v10.9: feedback imediato (pergunta marcada pelo Site Leader; uma não conformidade nela gera a pendência na hora)
+  // v10.9: feedback imediato. v11: unificado no Crítico (o item crítico reprovado gera a pendência na hora, com o rótulo "Crítico")
   const cenImed = () => {
     const A = cen(); A.as('owner@x.com');
     const o = A.call('listarCadastro', 'Cad_Processos_Perguntas').find((x) => x.Processo === 'Recebimento' && x.Descricao_Item === 'Recebimento item 10');
-    A.as('sl@x.com'); A.call('salvarCadastro', 'Cad_Processos_Perguntas', Object.assign({}, o, { Feedback_Imediato: 'Sim' }), o);
+    A.call('salvarCadastro', 'Cad_Processos_Perguntas', Object.assign({}, o, { Requisito_Critico: 'Sim' }), o);
     A.audit('aud1@x.com', 'Recebimento', { conf: 9, nc: 1, f: { doca: '36', colaboradores: ['Bruno Lima'] } });
     return A;
   };
-  await TA('feedback imediato: em vermelho, primeiro da lista e com o motivo (a pergunta) para o Site Leader', async () => {
+  await TA('feedback por crítico: em vermelho, primeiro da lista, rótulo Crítico e com o motivo (a pergunta) para o Site Leader', async () => {
     const A = cenImed(); const t = await abrir(A, 'sl@x.com'); await t.nav('programacao'); await aba(t, 'feedbacks');
     const linhas = t.$$('#pgPainel tbody tr'); ok(linhas[0].classList.contains('fb-imed'), 'imediato deveria vir primeiro e marcado');
-    ok(/Feedback imediato/.test(linhas[0].textContent) && /Recebimento item 10/.test(linhas[0].textContent), linhas[0].textContent);
+    ok(/Crítico/.test(linhas[0].textContent) && /Recebimento item 10/.test(linhas[0].textContent), linhas[0].textContent);
     eq(t.$$('#pgPainel tr.fb-imed').length, 1); eq(t.erros, []);
   });
-  await TA('feedback imediato: quem dá o feedback também vê o destaque e o motivo', async () => {
+  await TA('feedback por crítico: quem dá o feedback também vê o destaque e o motivo', async () => {
     const A = cenImed(); A.as('sl@x.com'); const id = A.call('listarFeedbacks').pendencias.find((p) => p.imediato).id; A.call('designarFeedback', id, 'aud2@x.com');
     const t = await abrir(A, 'aud2@x.com'); await t.nav('feedbacks');
     const c = t.$('#v-feedbacks .fb-imed'); ok(c, 'sem destaque'); ok(/Recebimento item 10/.test(c.textContent)); eq(t.erros, []);
   });
-  await TA('cadastro de perguntas: o campo de feedback imediato aparece só para Site Leader e Admin', async () => {
+  await TA('cadastro de perguntas: o campo de feedback imediato saiu da tela para todos (v11)', async () => {
     const A = cen();
     const abre = async (email) => { const t = await abrir(A, email); await t.nav('cad'); const tb = t.$('#v-cad [data-t="Cad_Processos_Perguntas"]'); if (tb) await t.click(tb); await t.click(t.$('#v-cad [data-addsub]')); return t; };
-    const sl = await abre('sl@x.com'); ok(sl.$('[data-c="Feedback_Imediato"]'), 'Site Leader deveria ver o campo'); eq(sl.erros, []);
+    const sl = await abre('sl@x.com'); ok(!sl.$('[data-c="Feedback_Imediato"]'), 'Site Leader não deveria ver o campo'); eq(sl.erros, []);
     const an = await abre('ana@x.com'); ok(!an.$('[data-c="Feedback_Imediato"]'), 'Analista não deveria ver o campo'); eq(an.erros, []);
   });
   // v10.10: filtro por situação, busca e páginas de 20 em Programação; observação do auditor nos feedbacks
@@ -178,6 +178,22 @@ const aba = async (t, id) => { await t.click('#pgTab-' + id); };
     A.as('sl@x.com'); A.call('designarFeedback', p.id, 'aud2@x.com');
     A.as('aud2@x.com'); eq(A.call('meusFeedbacks')[0].auditorias.filter((x) => x.obs).length, 1);
     const d = await abrir(A, 'aud2@x.com'); await d.nav('feedbacks'); ok(/Observação: Doca/.test(d.$('#v-feedbacks').textContent)); eq(t.erros, []); eq(d.erros, []);
+  });
+  // v11, bloco C: quadro "Parâmetros de feedback" em Configurações
+  await TA('parâmetros de feedback: Admin vê o padrão global, o erro aparece no campo e o valor válido é gravado', async () => {
+    const A = cen(); const t = await abrir(A, 'owner@x.com'); await t.nav('cfg'); await t.idle();
+    ok(t.$('#cfgFb [data-pfsec="g"]'), 'sem a seção global'); ok(!t.$('#cfgFb [data-pfsec="h"]'), 'Hubs desligados: sem exceção de Hub');
+    ['FEEDBACK_MIN_AUDITORIAS', 'FB_JANELA_DIAS', 'FB_NOTA_CORTE_PCT', 'FB_MIN_CRITICOS', 'FB_PRAZO_DIAS'].forEach((k, i) => t.set('#pfg_' + k, ['3', '30', '90', '1', '7'][i], 'input'));
+    t.set('#pfg_FB_PRAZO_DIAS', '0', 'input'); await t.click('[data-pfsalvar="g"]'); await t.idle();
+    ok(/entre 1 e 90/.test(t.$('#pfg_FB_PRAZO_DIAS_e').textContent), t.$('#pfg_FB_PRAZO_DIAS_e').textContent); eq(t.$('#pfg_FB_PRAZO_DIAS').getAttribute('aria-invalid'), 'true');
+    t.set('#pfg_FB_PRAZO_DIAS', '5', 'input'); await t.click('[data-pfsalvar="g"]'); await t.idle();
+    ok(/Parâmetros de feedback salvos/.test(t.toast()), t.toast());
+    ok(A.sheets.Configuracoes.d.some((l) => l[0] === 'FB_PRAZO_DIAS' && Number(l[1]) === 5), 'não gravou'); eq(t.erros, []);
+  });
+  await TA('parâmetros de feedback: cada rótulo está ligado ao seu campo e ao erro (acessibilidade)', async () => {
+    const A = cen(); const t = await abrir(A, 'owner@x.com'); await t.nav('cfg'); await t.idle();
+    t.$$('#cfgFb input[data-pf]').forEach((i) => { ok(t.$('label[for="' + i.id + '"]'), 'sem rótulo ' + i.id); ok((i.getAttribute('aria-describedby') || '').indexOf(i.id + '_e') > -1, 'sem erro ligado ' + i.id); });
+    ok(t.$$('#cfgFb input[data-pf]').length === 5, 'esperava 5 campos'); eq(t.erros, []);
   });
   console.log('Cliente v10 fase 3 (feedback): ' + R.ok + ' passaram, ' + R.f.length + ' falharam');
   R.f.forEach(x => console.log('  FALHA: ' + x)); process.exit(R.f.length ? 1 : 0);

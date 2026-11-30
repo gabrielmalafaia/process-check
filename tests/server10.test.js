@@ -259,7 +259,7 @@ T('hub: falha fechada — usuário sem Hub, Hub inválido/inativo ou "*" em perf
 });
 T('hub: linha sem Hub não aparece para ninguém quando o isolamento está ligado', () => {
   const A = doisHubs(); A.as('owner@x.com');
-  A.ctx.anexarLinhas_('Cad_Pessoas', [['Pessoa Sem Hub', 'Colaborador', 'T1', 'Sim', 'Carlos Lider', '']]);
+  A.sheets.Cad_Pessoas.appendRow(['Pessoa Sem Hub', 'Colaborador', 'T1', 'Sim', 'Carlos Lider', '']); // v11: dado legado gravado direto (o carimbo agora preenche Hub vazio na escrita)
   A.run('limparCache_()'); ok(!A.call('listarCadastro', 'Cad_Pessoas').some(p => p.Nome === 'Pessoa Sem Hub'));
   A.as('sl2@x.com'); ok(!A.call('listarCadastro', 'Cad_Pessoas').some(p => p.Nome === 'Pessoa Sem Hub'));
 });
@@ -395,7 +395,7 @@ T('log: arquivo em planilha separada — move o antigo, confere a cópia e só e
   // o log vivo é cronológico: coloca o velho no topo
   const ult = s.d.pop(); s.d.splice(1, 0, ult);
   A.arquivoFalha = true; const f = A.call('arquivarLog'); ok(f.erro && f.movidos === 0); const comFalha = s.getLastRow() - 1; eq(comFalha, antes + 2, 'falha: nada apagado (só o registro da falha foi acrescentado)');
-  ok(raw(A, 'Log_Permissoes').some(l => l.Acao === 'Falha ao arquivar o log'));
+  ok(raw(A, 'Log_Atividade').some(l => l.Acao === 'Falha ao arquivar o log')); // v11 (item 4): evento de Sistema só no Log_Atividade
   A.arquivoFalha = false;
   const r = A.call('arquivarLog'); eq([r.movidos, r.erro], [1, '']); eq(s.getLastRow() - 1, comFalha - 1);
   const arq = A.planilhasExtra[A.props.LOG_ARQUIVO_ID].sheets.Log_Atividade; eq(arq.getLastRow(), 2); eq(arq.d[1][5], 'Acao antiga');

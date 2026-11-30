@@ -40,17 +40,35 @@ function abasAc() {
   const a = [];
   if (pode('autorizar') && tela('autorizar')) a.push('autorizar');
   if (S.ac.pode.usuarios) a.push('usuarios');
-  if (S.ac.pode.perfis) a.push('perfis');
+  if (S.ac.pode.perfis) { a.push('perfis'); a.push('seg'); }
   if (S.ac.pode.regras) a.push('regras');
-  a.push('log');
-  if (S.ac.pode.perfis) a.push('seg');
   if (hubsAba()) a.push('hubs');
+  a.push('log');
   return a;
 }
-const AC_NOME = { autorizar: 'Autorizações', usuarios: 'Usuários', perfis: 'Perfis', regras: 'Regras de auditoria', log: 'Histórico de alterações', seg: 'Segurança', hubs: 'Hubs' };
+const AC_NOME = { autorizar: 'Autorizações', usuarios: 'Usuários', perfis: 'Perfis de acesso', seg: 'Segurança', regras: 'Regras de auditoria', hubs: 'Hubs', log: 'Histórico de alterações' };
+const AC_AJUDA = {
+  autorizar: 'Aprove ou recuse os pedidos de acesso de quem ainda não tem permissão para entrar.',
+  usuarios: 'Cadastre quem pode entrar no sistema e escolha o perfil de cada pessoa.',
+  perfis: 'Defina o que cada perfil pode ver e fazer no sistema.',
+  seg: 'Confira verificações automáticas sobre a segurança dos acessos.',
+  regras: 'Defina, para cada líder, quem ele pode auditar e o que ele vê.',
+  hubs: 'Cadastre e edite os Hubs, que separam os dados de cada unidade.',
+  log: 'Veja quem alterou usuários e perfis, e quando.'
+};
+/** Grupos visuais da barra de abas de Acessos: rótulo (ou null) e as abas que ele reúne, na ordem de exibição. */
+const AC_GRUPOS = [{ nome: 'Pessoas', abas: ['autorizar', 'usuarios'] }, { nome: 'Perfis e permissões', abas: ['perfis', 'seg'] }, { nome: null, abas: ['regras'] }, { nome: null, abas: ['hubs'] }, { nome: null, abas: ['log'] }];
 function renderAcessos() {
   const el = $('#v-acessos'), abas = abasAc();
-  const tabs = '<div class="tabs">' + abas.map(function (k) { return '<button type="button" class="' + (k === S.acTab ? 'on' : '') + '" data-at="' + k + '">' + AC_NOME[k] + (k === 'autorizar' && S.pend > 0 ? '<span class="badge-n">' + S.pend + '</span>' : '') + '</button>'; }).join('') + '</div>';
+  const botao = function (k) { const on = k === S.acTab; return '<button type="button" class="' + (on ? 'on' : '') + '" data-at="' + k + '"' + (on ? ' aria-current="true" aria-describedby="acAjuda"' : '') + '>' + esc(tr(AC_NOME[k])) + (k === 'autorizar' && S.pend > 0 ? '<span class="badge-n">' + S.pend + '</span>' : '') + '</button>'; };
+  let ng = 0;
+  const tabs = '<div class="tabs" role="group" aria-label="' + esc(tr('Seções de Acessos')) + '">' + AC_GRUPOS.map(function (g) {
+    const vis = g.abas.filter(function (k) { return abas.indexOf(k) > -1; });
+    if (!vis.length) return '';
+    if (!g.nome) return vis.map(botao).join('');
+    const id = 'acg-' + (++ng);
+    return '<div class="tab-g" role="group" aria-labelledby="' + id + '"><span class="tab-grupo" id="' + id + '">' + esc(tr(g.nome)) + '</span>' + vis.map(botao).join('') + '</div>';
+  }).join('') + '</div><p class="muted" id="acAjuda">' + esc(tr(AC_AJUDA[S.acTab] || '')) + '</p>';
   el.innerHTML = tabs + '<div id="acBody"></div>';
   if (S.acTab === 'usuarios' && S.acSol) drawUsuarios({ vals: { Email_Google: S.acSol.email, Nome: S.acSol.nome, Status_Ativo: 'Sim', Hub: S.acSol.hub || '' }, edit: null, erros: {} });
   else if (S.acTab === 'autorizar') drawAutorizar('#acBody');
@@ -244,7 +262,7 @@ document.addEventListener('click', function (e) {
   const t = e.target; if (!t.closest || !t.closest('#v-acessos')) return;
   const q = function (s) { return t.closest(s); };
   let x;
-  if ((x = q('[data-at]'))) { S.acSol = null; S.acTab = x.dataset.at; S.acSel = null; S.acEdit = null; S.acDel = -1; renderAcessos(); }
+  if ((x = q('[data-at]'))) { S.acSol = null; S.acTab = x.dataset.at; S.acSel = null; S.acEdit = null; S.acDel = -1; renderAcessos(); const nb = $('#v-acessos .tabs [data-at="' + S.acTab + '"]'); if (nb) nb.focus(); }
   else if ((x = q('[data-ue]'))) { S.acSol = null; S.acEdit = S.ac.usuarios[Number(x.dataset.ue)]; S.acDel = -1; drawUsuarios(); window.scrollTo(0, 0); }
   else if ((x = q('[data-ux]'))) excluirUsuarioUI(Number(x.dataset.ux));
   else if (q('#uSalvar')) salvarUsuarioUI();

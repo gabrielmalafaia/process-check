@@ -7,7 +7,7 @@ const { novo, cenario } = require('./seed.js');
   T('setup: abas, perfis padrão e Admin dono', () => {
     ['Auditorias_Historico', 'Auditorias_Colaboradores', 'Cad_Perfis', 'Metas', 'Log_Permissoes', 'Configuracoes'].forEach(n => ok(A.sheets[n], 'falta ' + n));
     eq(A.sheets.Cad_Perfis.getLastRow(), 5);
-    eq(A.sheets.Auditorias_Historico.d[0].length, 16);
+    eq(A.sheets.Auditorias_Historico.d[0].length, 17); // v11: + Nota_Importantes_Pct
   });
   T('setup/migração é idempotente (não duplica perfis)', () => { A.as('owner@x.com'); A.call('migrarV6'); A.call('migrarV6'); eq(A.sheets.Cad_Perfis.getLastRow(), 5); });
   T('bloqueados: não cadastrado, inativo e sem e-mail', () => {

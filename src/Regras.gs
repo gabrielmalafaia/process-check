@@ -4,7 +4,7 @@
  * Linha ilegível, repetida ou com valor desconhecido = nega toda auditoria do líder (falha fechada).
  * Listas vazias significam "sem restrição" naquele critério; os critérios combinam com E.
  */
-const VER_OUTROS = ['proprias', 'time'];
+const VER_OUTROS = ['proprias', 'time', 'todos'];
 function regraPadrao_() { return { existe: false, ok: true, proprio: true, outros: false, times: [], turnos: [], cores: [], processos: [], verProprio: true, verOutros: 'proprias' }; }
 function simNao_(v) { v = String(v == null ? '' : v).trim(); return v === 'Sim' ? true : v === 'Não' ? false : null; }
 function listaRegra_(v) { return String(v == null ? '' : v).split('|').map(function (x) { return x.trim(); }).filter(Boolean); }
@@ -64,15 +64,18 @@ function regraVisao_(a) {
 }
 /**
  * O que o líder enxerga de uma auditoria: devolve os colaboradores e líderes que ele pode ver (lids vazio = auditoria oculta).
- * Time próprio: se verProprio. Outros times: o que ele mesmo auditou e, com verOutros='time', os times que a regra o deixa auditar.
+ * O que ele mesmo auditou sempre aparece (colaboradores e líderes daquela auditoria), mesmo com verProprio desmarcado.
+ * Do que outras pessoas auditaram: time próprio, se verProprio; outros times, com verOutros='time' os que a regra o deixa auditar e com 'todos' qualquer um.
  */
-function visaoLider_(a, regra, r, ls) {
+function visaoLider_(a, regra, r, ls, homonimo) {
   const eu = semAcento_(a.nome), times = regra.times.map(semAcento_);
-  const minha = r.email ? r.email === a.email : semAcento_(r.resp) === eu;
+  // auditoria antiga (sem e-mail) só se identifica pelo nome: com outro usuário ativo do mesmo Hub com o mesmo nome (homonimo), não dá para saber de quem é (falha fechada)
+  const minha = r.email ? r.email === a.email : (!homonimo && semAcento_(r.resp) === eu);
   const ve = function (l) {
     const n = semAcento_(l);
+    if (minha) return true;
     if (n === eu) return regra.verProprio;
-    return minha || (regra.verOutros === 'time' && regra.outros && (!times.length || times.indexOf(n) > -1));
+    return regra.verOutros === 'todos' || (regra.verOutros === 'time' && regra.outros && (!times.length || times.indexOf(n) > -1));
   };
   return { colabs: r.colabs.filter(function (c) { return ve(c.l); }), lids: ls.filter(ve) };
 }

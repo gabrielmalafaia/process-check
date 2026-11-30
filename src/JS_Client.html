@@ -415,6 +415,191 @@ DICT.push(
   ['Descreva o que foi conversado com o colaborador, com pelo menos 8 palavras diferentes entre si.', 'Describe what was discussed with the employee, using at least 8 different words.', 'Describa lo conversado con el colaborador, con al menos 8 palabras diferentes entre sí.']
 );
 DICT.push(
+  /* v11, bloco C: peso das perguntas e parâmetros de feedback */
+  ['Peso: Crítico (Sim) ou Importante (Não)', 'Weight: Critical (Yes) or Important (No)', 'Peso: Crítico (Sí) o Importante (No)'],
+  ['Parâmetros de feedback', 'Feedback parameters', 'Parámetros de feedback'],
+  ['Um item crítico reprovado gera o feedback pela contagem de críticos. Sem crítico reprovado, vale a nota só dos itens Importantes comparada com a nota de corte. A contagem de críticos zera quando um feedback do colaborador é registrado.', 'A failed critical item triggers feedback through the critical count. Without a failed critical item, the score of the Important items alone is compared with the cutoff score. The critical count resets when feedback for the employee is recorded.', 'Un ítem crítico reprobado genera el feedback por el conteo de críticos. Sin crítico reprobado, vale la nota solo de los ítems Importantes comparada con la nota de corte. El conteo de críticos se reinicia cuando se registra un feedback del colaborador.'],
+  ['Padrão para todos os Hubs', 'Default for all Hubs', 'Predeterminado para todos los Hubs'],
+  ['Vale para os Hubs que não têm exceção.', 'Applies to the Hubs without an exception.', 'Vale para los Hubs que no tienen excepción.'],
+  ['Exceção deste Hub', 'Exception for this Hub', 'Excepción de este Hub'],
+  ['Deixe em branco para usar o padrão (o valor em uso aparece no campo vazio).', 'Leave blank to use the default (the value in use appears in the empty field).', 'Deje en blanco para usar el predeterminado (el valor en uso aparece en el campo vacío).'],
+  ['Auditorias abaixo da nota de corte que geram o feedback', 'Audits below the cutoff score that trigger feedback', 'Auditorías por debajo de la nota de corte que generan el feedback'],
+  ['Janela para contar as auditorias (dias)', 'Window to count audits (days)', 'Ventana para contar las auditorías (días)'],
+  ['Nota de corte dos itens Importantes (%)', 'Cutoff score of the Important items (%)', 'Nota de corte de los ítems Importantes (%)'],
+  ['Auditorias com item crítico reprovado que geram o feedback', 'Audits with a failed critical item that trigger feedback', 'Auditorías con ítem crítico reprobado que generan el feedback'],
+  ['Prazo para registrar o feedback (dias)', 'Deadline to record the feedback (days)', 'Plazo para registrar el feedback (días)'],
+  ['Salvar parâmetros', 'Save parameters', 'Guardar parámetros'],
+  ['Parâmetros de feedback salvos.', 'Feedback parameters saved.', 'Parámetros de feedback guardados.'],
+  ['Esta marcação não é editável.', 'This flag cannot be edited.', 'Esta marca no es editable.'],
+  ['Não foi possível carregar os parâmetros de feedback.', 'Could not load the feedback parameters.', 'No fue posible cargar los parámetros de feedback.']
+);
+DICT.push(
+  /* v11, bloco D: cronologia das respostas no detalhe da auditoria */
+  ['Horário', 'Time', 'Hora'],
+  ['Duração', 'Duration', 'Duración'],
+  ['sem registro', 'no record', 'sin registro']
+);
+DICT.push(
+  /* v11, bloco E: janela de horário por processo */
+  ['Janela de horário por processo', 'Time window per process', 'Ventana de horario por proceso'],
+  ['Fora da janela, a auditoria nova e o rascunho novo são recusados. Quem tem a permissão de auditar fora da janela pode auditar, e cada uso fica registrado. Uma faixa que passa da meia-noite vale para o dia em que começa.',
+    'Outside the window, new audits and new drafts are refused. Profiles allowed to audit outside the window can still audit, and each use is logged. A range that crosses midnight counts for the day it starts.',
+    'Fuera de la ventana, la auditoría nueva y el borrador nuevo son rechazados. Quien tiene el permiso de auditar fuera de la ventana puede auditar, y cada uso queda registrado. Un rango que pasa de la medianoche vale para el día en que empieza.'],
+  ['Deixe em branco para usar o padrão. "Sem janela" libera o processo neste Hub.', 'Leave blank to use the default. "No window" frees the process in this Hub.', 'Deje en blanco para usar el predeterminado. "Sin ventana" libera el proceso en este Hub.'],
+  ['Sem janela', 'No window', 'Sin ventana'],
+  ['Não finalizadas', 'Not finished', 'No finalizadas'],
+  ['Salvar janelas', 'Save windows', 'Guardar ventanas'],
+  ['Janelas de horário salvas', 'Time windows saved', 'Ventanas de horario guardadas'],
+  ['Não foi possível carregar as janelas de horário.', 'Could not load the time windows.', 'No se pudieron cargar las ventanas de horario.'],
+  ['Seg', 'Mon', 'Lun'], ['Ter', 'Tue', 'Mar'], ['Qua', 'Wed', 'Mié'], ['Qui', 'Thu', 'Jue'], ['Sex', 'Fri', 'Vie'], ['Sáb', 'Sat', 'Sáb'], ['Dom', 'Sun', 'Dom'],
+  ['às', 'to', 'a'],
+  ['Fora da janela de horário agora:', 'Outside the time window now:', 'Fuera de la ventana de horario ahora:'],
+  ['Fora da janela de horário:', 'Outside the time window:', 'Fuera de la ventana de horario:'],
+  ['Fora da janela de horário: seu perfil pode auditar mesmo assim (fica registrado).', 'Outside the time window: your profile can still audit (it is logged).', 'Fuera de la ventana de horario: su perfil puede auditar de todos modos (queda registrado).'],
+  ['Fora da janela de horário deste processo ({0} às {1}).', 'Outside the time window of this process ({0} to {1}).', 'Fuera de la ventana de horario de este proceso ({0} a {1}).'],
+  ['Use o formato HH:MM-HH:MM (início diferente do fim) e, se quiser, |dias de 1 a 7 sem repetir.', 'Use the format HH:MM-HH:MM (start different from end) and, if you want, |days from 1 to 7 without repeating.', 'Use el formato HH:MM-HH:MM (inicio distinto del fin) y, si quiere, |días de 1 a 7 sin repetir.'],
+  ['Valor inválido na planilha (ignorado): {0}', 'Invalid value in the spreadsheet (ignored): {0}', 'Valor no válido en la hoja (ignorado): {0}'],
+  ['"Sem janela" só vale para a exceção do Hub.', '"No window" only applies to the Hub exception.', '"Sin ventana" solo vale para la excepción del Hub.'],
+  ['Seu perfil não pode alterar as janelas de horário do Hub.', 'Your profile cannot change the Hub time windows.', 'Su perfil no puede cambiar las ventanas de horario del Hub.']
+);
+DICT.push(
+  /* v11, bloco F: meta de rotina (diária ou semanal), dispensas e exceções por pessoa */
+  ['Cumprida', 'Met', 'Cumplida'],
+  ['Não cumprida', 'Not met', 'No cumplida'],
+  ['Dispensado', 'Excused', 'Dispensado'],
+  ['Fora da vigência', 'Outside the goal period', 'Fuera de vigencia'],
+  ['Futuro', 'Future', 'Futuro'],
+  ['Diária', 'Daily', 'Diaria'],
+  ['Livre', 'Free', 'Libre'],
+  ['Rodízio', 'Rotation', 'Rotación'],
+  ['Todos no dia', 'All in the day', 'Todos en el día'],
+  ['Período (início e fim)', 'Period (start and end)', 'Período (inicio y fin)'],
+  ['Modo', 'Mode', 'Modo'],
+  ['Dias da semana', 'Days of the week', 'Días de la semana'],
+  ['sem fim', 'no end', 'sin fin'],
+  ['{0} de {1} dias positivos (30 dias)', '{0} of {1} positive days (30 days)', '{0} de {1} días positivos (30 días)'],
+  ['Ajustes e dispensas', 'Adjustments and excusals', 'Ajustes y dispensas'],
+  ['Novo ajuste', 'New adjustment', 'Nuevo ajuste'],
+  ['Nenhum ajuste ou dispensa.', 'No adjustments or excusals.', 'Ningún ajuste ni dispensa.'],
+  ['A dispensa tira a pessoa das metas de rotina no período. A exceção muda uma meta de rotina só para uma pessoa.',
+    'An excusal removes the person from routine goals during the period. An exception changes a routine goal for one person only.',
+    'La dispensa saca a la persona de las metas de rutina en el período. La excepción cambia una meta de rutina solo para una persona.'],
+  ['Dispensa', 'Excusal', 'Dispensa'],
+  ['Exceção por pessoa', 'Exception per person', 'Excepción por persona'],
+  ['Dispensa (folga, férias, feriado)', 'Excusal (day off, vacation, holiday)', 'Dispensa (franco, vacaciones, feriado)'],
+  ['Enquanto a meta valer', 'While the goal is in effect', 'Mientras la meta esté vigente'],
+  ['Meta de rotina', 'Routine goal', 'Meta de rutina'],
+  ['Motivo (opcional)', 'Reason (optional)', 'Motivo (opcional)'],
+  ['Quantidade (vazio = igual à meta)', 'Quantity (empty = same as the goal)', 'Cantidad (vacío = igual a la meta)'],
+  ['Igual à meta', 'Same as the goal', 'Igual a la meta'],
+  ['Processos (vazio = igual à meta)', 'Processes (empty = same as the goal)', 'Procesos (vacío = igual a la meta)'],
+  ['Dias da semana (vazio = igual à meta)', 'Days of the week (empty = same as the goal)', 'Días de la semana (vacío = igual a la meta)'],
+  ['Salvar ajuste', 'Save adjustment', 'Guardar ajuste'],
+  ['Ajuste salvo', 'Adjustment saved', 'Ajuste guardado'],
+  ['Excluir ajuste', 'Delete adjustment', 'Eliminar ajuste'],
+  ['Excluir este ajuste? A meta volta a valer como foi cadastrada.', 'Delete this adjustment? The goal goes back to how it was registered.', '¿Eliminar este ajuste? La meta vuelve a valer como fue registrada.'],
+  ['Ajuste excluído', 'Adjustment deleted', 'Ajuste eliminado'],
+  ['Hoje: {0} de {1}', 'Today: {0} of {1}', 'Hoy: {0} de {1}'],
+  ['Esta semana: {0} de {1}', 'This week: {0} of {1}', 'Esta semana: {0} de {1}'],
+  ['Faltam: {0}', 'Missing: {0}', 'Faltan: {0}'],
+  ['Repetidas (não contam): {0}', 'Repeated (do not count): {0}', 'Repetidas (no cuentan): {0}'],
+  ['Este processo já foi auditado no ciclo do rodízio: a auditoria será gravada, mas não conta para a meta.',
+    'This process was already audited in the current rotation cycle: the audit will be saved, but it does not count toward the goal.',
+    'Este proceso ya fue auditado en el ciclo de rotación actual: la auditoría se guardará, pero no cuenta para la meta.'],
+  ['Para a meta de hoje ainda faltam: {0}', 'Still missing for today\'s goal: {0}', 'Para la meta de hoy todavía faltan: {0}'],
+  /* mensagens do servidor (bloco F) */
+  ['Frequência inválida.', 'Invalid frequency.', 'Frecuencia inválida.'],
+  ['Modo inválido.', 'Invalid mode.', 'Modo inválido.'],
+  ['Marque ao menos um dia da semana.', 'Select at least one day of the week.', 'Marque al menos un día de la semana.'],
+  ['"Todos no dia" só vale para a meta diária.', '"All in the day" only applies to the daily goal.', '"Todos en el día" solo vale para la meta diaria.'],
+  ['Este auditor está dispensado na data de início. Escolha um início fora da dispensa.', 'This auditor is excused on the start date. Choose a start outside the excusal.', 'Este auditor está dispensado en la fecha de inicio. Elija un inicio fuera de la dispensa.'],
+  ['Escolha ajuste por pessoa ou dispensa.', 'Choose an exception per person or an excusal.', 'Elija ajuste por persona o dispensa.'],
+  ['Escolha um auditor ativo do seu Hub ou "Todos".', 'Choose an active auditor from your Hub or "All".', 'Elija un auditor activo de su Hub o "Todos".'],
+  ['Escolha uma meta de rotina.', 'Choose a routine goal.', 'Elija una meta de rutina.'],
+  ['Escolha uma pessoa ativa que seja alvo da meta.', 'Choose an active person who is a target of the goal.', 'Elija una persona activa que sea objetivo de la meta.'],
+  ['Data inicial inválida.', 'Invalid start date.', 'Fecha inicial inválida.'],
+  ['Data final inválida.', 'Invalid end date.', 'Fecha final inválida.'],
+  ['Escolha ao menos um processo para este modo.', 'Choose at least one process for this mode.', 'Elija al menos un proceso para este modo.'],
+  ['Dias da semana inválidos.', 'Invalid days of the week.', 'Días de la semana inválidos.'],
+  ['Preencha ao menos um campo da exceção.', 'Fill in at least one field of the exception.', 'Complete al menos un campo de la excepción.'],
+  ['Máximo de 200 caracteres.', 'Maximum of 200 characters.', 'Máximo de 200 caracteres.'],
+  ['Dados inválidos.', 'Invalid data.', 'Datos inválidos.'],
+  ['Ajuste não encontrado. Atualize a tela.', 'Adjustment not found. Refresh the screen.', 'Ajuste no encontrado. Actualice la pantalla.'],
+  ['Ajuste fora do seu escopo.', 'Adjustment outside your scope.', 'Ajuste fuera de su alcance.']
+);
+DICT.push(
+  /* v11, bloco G (R10): gatilhos visíveis na tela do relatório por e-mail */
+  ['Gatilhos agendados', 'Scheduled triggers', 'Activadores programados'],
+  ['Gatilho faltando: o envio agendado está ligado, mas o gatilho do relatório ou do passo noturno sumiu. Clique em "Reinstalar gatilhos".', 'Trigger missing: scheduled sending is on, but the report trigger or the nightly step trigger is gone. Click "Reinstall triggers".', 'Falta un activador: el envío programado está activado, pero el activador del informe o del paso nocturno desapareció. Haga clic en "Reinstalar los activadores".'],
+  ['Rotina', 'Routine', 'Rutina'],
+  ['Última execução', 'Last run', 'Última ejecución'],
+  ['Relatório por e-mail (22h)', 'E-mail report (10 pm)', 'Informe por correo (22 h)'],
+  ['Passo noturno (22h)', 'Nightly step (10 pm)', 'Paso nocturno (22 h)'],
+  ['Arquivamento do log (3h)', 'Log archiving (3 am)', 'Archivo del registro (3 h)'],
+  ['Ligado', 'On', 'Activado'],
+  ['Desligado', 'Off', 'Desactivado'],
+  ['Desconhecido', 'Unknown', 'Desconocido'],
+  ['{0} gatilhos: duplicado', '{0} triggers: duplicated', '{0} activadores: duplicado'],
+  ['Sem execução registrada', 'No run recorded', 'Sin ejecución registrada'],
+  ['Sucesso', 'Success', 'Éxito'],
+  ['Falha', 'Failure', 'Fallo'],
+  ['Reinstalar gatilhos', 'Reinstall triggers', 'Reinstalar los activadores'],
+  ['Gatilhos reinstalados', 'Triggers reinstalled', 'Activadores reinstalados'],
+  ['Nenhum gatilho faltava', 'No trigger was missing', 'No faltaba ningún activador'],
+  ['{0}: gatilho agendado faltando', '{0}: scheduled trigger missing', '{0}: falta un activador programado'],
+  ['Não foi possível consultar os gatilhos do Google agora; nada foi alterado. Tente de novo em instantes.', 'Could not query Google triggers right now; nothing was changed. Try again in a moment.', 'No se pudo consultar los activadores de Google ahora; no se cambió nada. Inténtelo de nuevo en unos instantes.'],
+  ['Os gatilhos não puderam ser criados porque a autorização do Google foi revogada. O dono da planilha deve abrir o editor do Apps Script e executar "agendarPassoNoturno" para autorizar de novo.', 'The triggers could not be created because the Google authorization was revoked. The spreadsheet owner must open the Apps Script editor and run "agendarPassoNoturno" to authorize again.', 'No se pudieron crear los activadores porque se revocó la autorización de Google. El propietario de la hoja de cálculo debe abrir el editor de Apps Script y ejecutar "agendarPassoNoturno" para autorizar de nuevo.'],
+  ['Não foi possível criar os gatilhos agora. Tente de novo em instantes.', 'Could not create the triggers right now. Try again in a moment.', 'No se pudieron crear los activadores ahora. Inténtelo de nuevo en unos instantes.'],
+  /* revisão do bloco G */
+  ['Registro ilegível', 'Unreadable record', 'Registro ilegible'],
+  ['Não foi possível consultar os gatilhos agora.', 'Could not query the triggers right now.', 'No se pudieron consultar los activadores ahora.'],
+  ['Os gatilhos foram alterados, mas a intenção não foi gravada: se o gatilho sumir depois, a tela não vai avisar. Tente ligar ou desligar de novo.', 'The triggers were changed, but the intention was not saved: if the trigger disappears later, the screen will not warn you. Try turning it on or off again.', 'Los activadores se cambiaron, pero la intención no se guardó: si el activador desaparece después, la pantalla no avisará. Intente activar o desactivar de nuevo.']
+);
+DICT.push(
+  /* v11, bloco K: regras de auditoria por líder, "ver outros" com todos os times */
+  ['De outros times: todos os times', 'Other teams: all teams', 'De otros equipos: todos los equipos'],
+  ['Vê o histórico de todos os times', 'Sees the history of all teams', 'Ve el historial de todos los equipos']
+);
+DICT.push(
+  /* v11, bloco I: abas de Acessos agrupadas, ajuda por aba e editor de regras de auditoria (resumo Audita/Vê e aviso) */
+  ['Perfis e permissões', 'Profiles and permissions', 'Perfiles y permisos'],
+  ['Perfis de acesso', 'Access profiles', 'Perfiles de acceso'],
+  ['Seções de Acessos', 'Access sections', 'Secciones de Accesos'],
+  ['Aprove ou recuse os pedidos de acesso de quem ainda não tem permissão para entrar.',
+    'Approve or decline the access requests from people who are not yet allowed in.',
+    'Apruebe o rechace las solicitudes de acceso de quienes aún no tienen permiso para entrar.'],
+  ['Cadastre quem pode entrar no sistema e escolha o perfil de cada pessoa.',
+    'Register who can sign in to the system and choose each person\'s profile.',
+    'Registre quién puede entrar al sistema y elija el perfil de cada persona.'],
+  ['Defina o que cada perfil pode ver e fazer no sistema.',
+    'Define what each profile can see and do in the system.',
+    'Defina qué puede ver y hacer cada perfil en el sistema.'],
+  ['Confira verificações automáticas sobre a segurança dos acessos.',
+    'Review automatic checks on the security of the accounts.',
+    'Revise las verificaciones automáticas sobre la seguridad de los accesos.'],
+  ['Defina, para cada líder, quem ele pode auditar e o que ele vê.',
+    'Define, for each leader, who they can audit and what they see.',
+    'Defina, para cada líder, a quién puede auditar y qué ve.'],
+  ['Cadastre e edite os Hubs, que separam os dados de cada unidade.',
+    'Create and edit the Hubs, which keep each site\'s data apart.',
+    'Registre y edite los Hubs, que separan los datos de cada unidad.'],
+  ['Veja quem alterou usuários e perfis, e quando.',
+    'See who changed users and profiles, and when.',
+    'Vea quién cambió usuarios y perfiles, y cuándo.'],
+  ['Audita:', 'Audits:', 'Audita:'],
+  ['Vê:', 'Sees:', 'Ve:'],
+  ['A opção "De outros times: o histórico dos times que pode auditar" não tem efeito, porque este líder não audita outros times.',
+    'The option "From other teams: the history of the teams they can audit" has no effect, because this leader does not audit other teams.',
+    'La opción "De otros equipos: el historial de los equipos que puede auditar" no tiene efecto, porque este líder no audita otros equipos.']
+);
+DICT.push(
+  /* v11, bloco J (R7): seções recolhíveis do menu lateral; nome acessível do cabeçalho com o total de itens que precisam de atenção */
+  ['{0}, {1} item que precisa de atenção', '{0}, {1} item needing attention', '{0}, {1} elemento que requiere atención'],
+  ['{0}, {1} itens que precisam de atenção', '{0}, {1} items needing attention', '{0}, {1} elementos que requieren atención'],
+  ['{0}, gatilho agendado faltando', '{0}, scheduled trigger missing', '{0}, falta el activador programado'],
+  ['{0}, {1} item(ns) que precisam de atenção e gatilho agendado faltando', '{0}, {1} item(s) needing attention and scheduled trigger missing', '{0}, {1} elemento(s) que requieren atención y falta el activador programado']
+);
+DICT.push(
   /* matriz */
   ['Cada card é uma doca.', 'Each card is a dock.', 'Cada tarjeta es un muelle.'],
   ['Cada card é um cluster.', 'Each card is a cluster.', 'Cada tarjeta es un clúster.'],
@@ -813,6 +998,8 @@ DICT.push(
   ['Seu perfil não pode auditar este processo.', 'Your profile cannot audit this process.', 'Su perfil no puede auditar este proceso.'],
   ['Rascunho inválido.', 'Invalid draft.', 'Borrador inválido.'],
   ['Rascunho grande demais.', 'Draft too large.', 'Borrador demasiado grande.'],
+  ['Limite de {0} rascunhos abertos atingido. Finalize ou descarte algum antes de criar outro.', 'Limit of {0} open drafts reached. Finish or discard one before creating another.', 'Límite de {0} borradores abiertos alcanzado. Finalice o descarte alguno antes de crear otro.'],
+  ['A estrutura da aba Auditorias_Historico está diferente do esperado. Peça ao administrador para rodar o diagnóstico.', 'The structure of the Auditorias_Historico tab is different from expected. Ask the administrator to run the diagnostic.', 'La estructura de la pestaña Auditorias_Historico es diferente de lo esperado. Pida al administrador que ejecute el diagnóstico.'],
   ['Arquivo inválido.', 'Invalid file.', 'Archivo inválido.'],
   ['Aba inválida.', 'Invalid tab.', 'Pestaña inválida.'],
   ['Processo inválido.', 'Invalid process.', 'Proceso inválido.'],
@@ -1495,9 +1682,9 @@ function icones(raiz) {
 /* ---------- constantes de exibição ---------- */
 const TIT = { matriz: 'Matriz de Processos', form: 'Formulário de Auditoria', minhas: 'Minhas metas', feedbacks: 'Meus feedbacks', programacao: 'Programação', geral: 'Visão Geral', auditorias: 'Auditorias realizadas', auditores: 'Auditores e metas', proc: 'Por processo', doca: 'Por doca e cluster', colab: 'Por colaborador e equipe', tend: 'Tendência', export: 'Exportar', cad: 'Cadastros', cfg: 'Configurações', acessos: 'Acessos', autorizar: 'Autorizações', log: 'Log de atividade' };
 const NAV = [
-  { sec: 'Operação', itens: [{ id: 'matriz', ic: 'layout-grid' }, { id: 'form', ic: 'clipboard-check' }, { id: 'minhas', ic: 'target' }, { id: 'feedbacks', ic: 'pencil' }] },
-  { sec: 'Análise', itens: [{ id: 'rel', ic: 'bar-chart', t: 'Relatórios', kids: ['geral', 'auditorias', 'auditores', 'proc', 'doca', 'colab', 'tend', 'export'] }] },
-  { sec: 'Administração', itens: [{ id: 'programacao', ic: 'calendar' }, { id: 'cad', ic: 'database' }, { id: 'cfg', ic: 'settings' }, { id: 'acessos', ic: 'shield' }, { id: 'autorizar', ic: 'user-check' }, { id: 'log', ic: 'list' }] }
+  { id: 'op', sec: 'Operação', itens: [{ id: 'matriz', ic: 'layout-grid' }, { id: 'form', ic: 'clipboard-check' }, { id: 'minhas', ic: 'target' }, { id: 'feedbacks', ic: 'pencil' }] },
+  { id: 'an', sec: 'Análise', itens: [{ id: 'rel', ic: 'bar-chart', t: 'Relatórios', kids: ['geral', 'auditorias', 'auditores', 'proc', 'doca', 'colab', 'tend', 'export'] }] },
+  { id: 'ad', sec: 'Administração', itens: [{ id: 'programacao', ic: 'calendar' }, { id: 'cad', ic: 'database' }, { id: 'cfg', ic: 'settings' }, { id: 'acessos', ic: 'shield' }, { id: 'autorizar', ic: 'user-check' }, { id: 'log', ic: 'list' }] }
 ];
 const NAV_ITENS = NAV.reduce(function (a, s) { return a.concat(s.itens); }, []);
 const KID_IC = { geral: 'layout-dashboard', auditorias: 'list', auditores: 'users', proc: 'layers', doca: 'package', colab: 'user', tend: 'trending-up', export: 'download' };
@@ -1505,8 +1692,12 @@ const REL = ['geral', 'auditorias', 'auditores', 'proc', 'doca', 'colab', 'tend'
 const TXT_FAIXA = { vermelho: 'Em Inconformidade', observacao: 'Em Observação', verde: 'Completo e em Conformidade' };
 const TXT_FAIXA_C = { vermelho: 'Inconforme', observacao: 'Em observação', verde: 'Conforme' };
 const COR = { verde: '#1E9E5A', observacao: '#F2B100', vermelho: '#D93025' };
-const TXT_META = { no_ritmo: 'No ritmo', em_risco: 'Em risco', atingida: 'Atingida', nao_atingida: 'Não atingida', futura: 'Não iniciada', inativa: 'Inativa', cancelada: 'Cancelada' };
+const TXT_META = { no_ritmo: 'No ritmo', em_risco: 'Em risco', atingida: 'Atingida', nao_atingida: 'Não atingida', futura: 'Não iniciada', inativa: 'Inativa', cancelada: 'Cancelada',
+  // v11 (bloco F): status do dia da meta de rotina
+  pendente: 'Pendente', positivo: 'Cumprida', negativo: 'Não cumprida', dispensado: 'Dispensado', fora: 'Fora da vigência', futuro: 'Futuro' };
 const LEIT = ['bootstrap', 'getMatriz', 'relatorio', 'minhasMetas', 'minhasMetasLider', 'listarMetasLider', 'listarFeedbacks', 'meusFeedbacks', 'contarFeedbacks', 'listarAcessos'];
+/** v11 (bloco F): chamadas de apoio sem indicador de espera e cuja falha não aparece em toast (o aviso só some). */
+const RPC_MUDO = ['avisoRotina'];
 const pode = function (p) { return !!S.u && S.u.perms.indexOf(p) > -1; };
 const tela = function (t) { return !!S.u && S.u.telas.indexOf(t) > -1; };
 /** Faixa da nota: abaixo do corte = vermelho; do corte até a média = observação (amarelo); média ou mais = verde. */
@@ -1557,12 +1748,12 @@ function esperaFim() {
   if (!ESPERA.n) { clearTimeout(ESPERA.t); document.body.classList.remove('espera'); }
 }
 function rpc(fn) {
-  const a = Array.prototype.slice.call(arguments, 1);
-  esperaIni();
+  const a = Array.prototype.slice.call(arguments, 1), mudo = RPC_MUDO.indexOf(fn) > -1;
+  if (!mudo) esperaIni();
   return new Promise(function (ok, er) {
     const r = google.script.run
-      .withSuccessHandler(function (x) { esperaFim(); if (LEIT.indexOf(fn) > -1) marcar(); ok(x); })
-      .withFailureHandler(function (e) { esperaFim(); toast((e && e.message) || String(e), true); if (fn !== 'bootstrap' && /^Leia e aceite o aviso/.test((e && e.message) || '')) reavisar(); er(e); });
+      .withSuccessHandler(function (x) { if (!mudo) esperaFim(); if (LEIT.indexOf(fn) > -1) marcar(); ok(x); })
+      .withFailureHandler(function (e) { if (!mudo) esperaFim(); if (!mudo) toast((e && e.message) || String(e), true); if (fn !== 'bootstrap' && /^Leia e aceite o aviso/.test((e && e.message) || '')) reavisar(); er(e); });
     r[fn].apply(r, a);
   });
 }
@@ -1672,32 +1863,97 @@ function chipEst(proc, id) {
 /* ---------- carga, menu e navegação ---------- */
 function aplicarBase(b) {
   S.cfg = b.config; S.procs = b.processos; S.tipos = b.tipos; S.db = b.db; S.visual = b.visual || { cores: [], simbolos: [] };
-  S.turnos = b.turnos || S.turnos; S.auditores = b.auditores || []; S.pend = b.pendentes || 0; S.metasNovas = b.metasNovas || 0; aplicarFb(b.fb, b.user);
+  S.turnos = b.turnos || S.turnos; S.auditores = b.auditores || []; S.pend = b.pendentes || 0; S.metasNovas = b.metasNovas || 0; S.janelas = b.janelas || {}; S.tz = b.tz || ''; aplicarFb(b.fb, b.user);
   if (!S.mp || S.procs.indexOf(S.mp) < 0) S.mp = S.procs[0] || '';
 }
 /** O item "Autorizações" só aparece sozinho quando a pessoa não tem a tela Acessos (nela, vira uma aba). */
 const autorizarSolo = function () { return tela('autorizar') && !tela('acessos'); };
+/** Selo de uma rota no menu: { tot: tem selo, n: número ou '!', rot: modelo do nome acessível }. */
+function navSelo(id) {
+  const al = (id === 'acessos' || id === 'autorizar') && pode('autorizar') && S.pend > 0, nm = id === 'minhas' && S.metasNovas > 0, fb = S.fb || {}, nf = id === 'feedbacks' && fb.fbMeus > 0, np = id === 'programacao' && pode('obrigacoes') && ((fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0)) > 0, ng = id === 'cfg' && pode('email_rel') && !!S.gatilhosFalta;
+  return {
+    tot: al || nm || nf || np || ng,
+    n: nm ? S.metasNovas : nf ? fb.fbMeus : np ? (fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0) : ng ? '!' : S.pend,
+    rot: nm ? '{0}: {1} nova(s)' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : ng ? '{0}: gatilho agendado faltando' : '{0}: {1} pendente(s)'
+  };
+}
+/** Seções recolhidas do menu lembradas no navegador ({ idDaSeção: true }); sem localStorage o menu segue funcionando só na memória. */
+const NAV_CHAVE = 'pcNavFechadas';
+function navFechadas() {
+  if (S.navFech) return S.navFech;
+  let o = {};
+  try { const v = JSON.parse(localStorage.getItem(NAV_CHAVE) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) o = v; } catch (e) { o = {}; }
+  S.navFech = o; return o;
+}
+function navGuardar(o) {
+  S.navFech = o;
+  try { localStorage.setItem(NAV_CHAVE, JSON.stringify(o)); } catch (e) { /* sem armazenamento: vale só nesta sessão */ }
+}
+/** Id da seção do menu a que a rota pertence ('' se nenhuma). */
+function navSecaoDe(v) {
+  const s = NAV.find(function (x) { return x.itens.some(function (it) { return it.id === v || (it.kids && it.kids.indexOf(v) > -1); }); });
+  return s ? s.id : '';
+}
+/** Cópia das seções recolhidas com a seção `id` aberta ou recolhida. */
+function navCom(id, recolhida) {
+  const o = Object.assign({}, navFechadas());
+  if (recolhida) o[id] = true; else Reflect.deleteProperty(o, id);
+  return o;
+}
+/** Recolhe ou expande a seção; a seção da rota atual fica sempre aberta. */
+function navAlternar(id) {
+  if (id === navSecaoDe(S.v)) return;
+  navGuardar(navCom(id, !navFechadas()[id])); renderNav();
+}
+/** Ao ir para uma rota, a seção dela abre (e a escolha fica gravada). */
+function navAbrirDe(v) {
+  const id = navSecaoDe(v);
+  if (id && navFechadas()[id]) navGuardar(navCom(id, false));
+}
+/** Cabeçalho recolhível da seção; recolhida, mostra a soma dos selos (ou '!') e o total no nome acessível. */
+function navCabecalho(sec, aberto, ids, atual) {
+  let soma = 0, gat = false;
+  ids.forEach(function (id) { const x = navSelo(id); if (!x.tot) return; if (x.n === '!') gat = true; else soma += Number(x.n) || 0; });
+  const mostra = !aberto && (soma > 0 || gat), nome = tr(sec.sec), n = soma > 0 ? soma : '!';
+  const rot = soma > 0 && gat ? '{0}, {1} item(ns) que precisam de atenção e gatilho agendado faltando' : soma > 1 ? '{0}, {1} itens que precisam de atenção' : soma === 1 ? '{0}, {1} item que precisa de atenção' : '{0}, gatilho agendado faltando';
+  return '<div class="nsec"><button type="button" class="nsec-h' + (mostra ? ' alerta' : '') + '" data-s="' + sec.id + '" aria-expanded="' + aberto + '" aria-controls="nsl-' + sec.id + '"' + (atual ? ' aria-disabled="true"' : '') + (mostra ? ' aria-label="' + esc(tpl(tr(rot), [nome, soma])) + '"' : '') + '>' +
+    '<span class="t" id="nsh-' + sec.id + '">' + esc(tr(sec.sec)) + '</span>' + (mostra ? '<span class="badge-n">' + esc(String(n)) + '</span>' : '') + ic('chevron-down', 16, 'chev') + '</button></div>';
+}
+/** Seletor do botão do menu que tem o foco ('' se o foco está fora do menu), para devolvê-lo depois de redesenhar. */
+function navFocoAtual() {
+  const a = document.activeElement, nav = $('#nav');
+  if (!a || !nav || !nav.contains(a) || !a.dataset) return '';
+  const k = ['s', 'v', 'g'].find(function (c) { return a.dataset[c] != null; });
+  return k ? '[data-' + k + '="' + String(a.dataset[k]).replace(/"/g, '') + '"]' : '';
+}
+function navRestaurarFoco(sel) {
+  const el = sel ? $('#nav ' + sel) : null;
+  if (el) el.focus();
+}
 function renderNav() {
   const btn = function (id, t, cls) {
-    const al = (id === 'acessos' || id === 'autorizar') && pode('autorizar') && S.pend > 0, nm = id === 'minhas' && S.metasNovas > 0, fb = S.fb || {}, nf = id === 'feedbacks' && fb.fbMeus > 0, np = id === 'programacao' && pode('obrigacoes') && ((fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0)) > 0;
-    const n = nm ? S.metasNovas : nf ? fb.fbMeus : np ? (fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0) : S.pend, tot = al || nm || nf || np, rot = nm ? '{0}: {1} nova(s)' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : '{0}: {1} pendente(s)';
-    return '<button type="button" data-v="' + id + '" class="' + (cls || '') + (tot ? ' alerta' : '') + '"' + (S.v === id ? ' aria-current="page"' : '') + (tot ? ' aria-label="' + esc(tpl(tr(rot), [t, n])) + '"' : '') + '>' + ic(KID_IC[id] || (NAV_ITENS.find(function (x) { return x.id === id; }) || {}).ic, 18) + '<span class="t">' + esc(t) + '</span>' + (tot ? '<span class="badge-n">' + n + '</span>' : '') + '</button>';
+    const x = navSelo(id), n = x.n, tot = x.tot, rot = x.rot;
+    return '<button type="button" data-v="' + id + '" title="' + esc(t) + '" class="' + (cls || '') + (tot ? ' alerta' : '') + '"' + (S.v === id ? ' aria-current="page"' : '') + (tot ? ' aria-label="' + esc(tpl(tr(rot), [t, n])) + '"' : '') + '>' + ic(KID_IC[id] || (NAV_ITENS.find(function (x) { return x.id === id; }) || {}).ic, 18) + '<span class="t">' + esc(t) + '</span>' + (tot ? '<span class="badge-n">' + esc(String(n)) + '</span>' : '') + '</button>';
   };
   let h = '';
+  const atual = navSecaoDe(S.v), fech = navFechadas();
   NAV.forEach(function (sec) {
     let sh = '';
+    const ids = [];
     sec.itens.forEach(function (it) {
       if (it.kids) {
         const kids = it.kids.filter(tela); if (!kids.length) return;
         const aberto = S.gopen || kids.indexOf(S.v) > -1;
         sh += '<button type="button" class="grp" data-g="' + it.id + '" aria-expanded="' + aberto + '">' + ic(it.ic, 18) + '<span class="t">' + esc(it.t) + '</span>' + ic('chevron-down', 16, 'chev') + '</button>' +
-          '<div class="kids' + (aberto ? '' : ' hidden') + '">' + kids.map(function (k) { return btn(k, TIT[k]); }).join('') + '</div>';
-      } else if (it.id === 'autorizar' ? autorizarSolo() : tela(it.id)) sh += btn(it.id, TIT[it.id]);
+          '<div class="kids' + (aberto ? '' : ' hidden') + '">' + kids.map(function (k) { ids.push(k); return btn(k, TIT[k]); }).join('') + '</div>';
+      } else if (it.id === 'autorizar' ? autorizarSolo() : tela(it.id)) { ids.push(it.id); sh += btn(it.id, TIT[it.id]); }
     });
-    if (sh) h += '<div class="nsec">' + esc(sec.sec) + '</div>' + sh;
+    if (!sh) return;
+    const aberto = !fech[sec.id] || sec.id === atual;
+    h += navCabecalho(sec, aberto, ids, sec.id === atual) + '<div class="nsl" id="nsl-' + sec.id + '" role="group" aria-labelledby="nsh-' + sec.id + '"' + (aberto ? '' : ' hidden') + '>' + sh + '</div>';
   });
   // o pulso chama isto a cada poucos minutos: sem mudança, o menu não é recriado (mantém foco e hover, sem trabalho de layout)
-  if (h !== S.navHtml) { S.navHtml = h; $('#nav').innerHTML = h; }
+  if (h !== S.navHtml) { const foco = navFocoAtual(); S.navHtml = h; $('#nav').innerHTML = h; navRestaurarFoco(foco); }
   $$('#nav button[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S.v || (b.dataset.v === 'acessos' && S.v === 'acessos')); });
 }
 const LOAD = {
@@ -1715,6 +1971,7 @@ function nav(v) {
   $('#btnPrint').classList.toggle('hidden', REL.indexOf(v) < 0 || v === 'export');
   $('#titulo').textContent = TIT[v];
   $('#side').classList.remove('open');
+  navAbrirDe(v);
   renderNav();
   if (REL.indexOf(v) > -1) loadRel(v); else LOAD[v]();
 }
@@ -2029,27 +2286,31 @@ async function abrirItens(id) {
   const itens = d.itens.map(function (i) {
     const t = i.ok === true ? '<span class="it-ok">Conforme</span>' : i.ok === false ? '<span class="it-no">Não conforme</span>' : '<span class="it-na">N/A</span>';
     const idT = (LANG === 'en' ? i.id_en : LANG === 'es' ? i.id_es : '') || i.id, dT = (LANG === 'en' ? i.desc_en : LANG === 'es' ? i.desc_es : '') || i.desc;
-    return '<tr><td>' + esc(idT) + '</td><td>' + esc(dT) + (i.critico ? '<span class="crit">CRÍTICO</span>' : '') + '</td><td>' + t + '</td></tr>';
-  }).join('') || '<tr><td colspan="3" class="muted">Sem itens registrados.</td></tr>';
+    // v11 (R3): o horário só chega com a permissão ver_cronologia (d.cronologia)
+    const hr = d.cronologia ? '<td>' + (i.t ? esc(String(i.t).slice(11, 19)) : '<span class="muted">sem registro</span>') + '</td>' : '';
+    return '<tr><td>' + esc(idT) + '</td><td>' + esc(dT) + (i.critico ? '<span class="crit">CRÍTICO</span>' : '') + '</td><td>' + t + '</td>' + hr + '</tr>';
+  }).join('') || '<tr><td colspan="' + (d.cronologia ? 4 : 3) + '" class="muted">Sem itens registrados.</td></tr>';
+  const dur = !d.cronologia ? '' : '<span><b>Duração</b>: ' + (typeof d.duracaoSeg === 'number' ? (d.duracaoSeg >= 60 ? Math.floor(d.duracaoSeg / 60) + ' min ' : '') + (d.duracaoSeg % 60) + ' s' : '<span class="muted">sem registro</span>') + '</span>';
   modal('<div class="mhd"><div><h2 id="modalT">' + esc(d.proc) + ' · ' + esc(d.doca || 'Time ' + d.lider) + '</h2><span class="muted">' + fmtDt(d.ts) + ' · ' + esc(d.resp) + ' · turno ' + esc(d.turno || '—') + '</span></div><button type="button" class="btn ico" data-fechar aria-label="Fechar">' + ic('x', 16) + '</button></div>' +
-    '<div class="mb" style="margin-bottom:12px">' + pill(d.faixa) + '<b>' + pc(d.pct) + '</b><span>Colaboradores: ' + esc(d.colab || '—') + '</span><span>Líder: ' + esc(d.lider || '—') + '</span></div>' +
-    '<div class="scroll"><table><thead><tr><th>Sub-processo</th><th>Item</th><th>Resultado</th></tr></thead><tbody>' + itens + '</tbody></table></div>' + (d.obs ? '<p style="margin-top:12px"><b>Observações:</b> ' + esc(d.obs) + '</p>' : ''));
+    '<div class="mb" style="margin-bottom:12px">' + pill(d.faixa) + '<b>' + pc(d.pct) + '</b><span>Colaboradores: ' + esc(d.colab || '—') + '</span><span>Líder: ' + esc(d.lider || '—') + '</span>' + dur + '</div>' +
+    '<div class="scroll"><table><thead><tr><th>Sub-processo</th><th>Item</th><th>Resultado</th>' + (d.cronologia ? '<th>Horário</th>' : '') + '</tr></thead><tbody>' + itens + '</tbody></table></div>' + (d.obs ? '<p style="margin-top:12px"><b>Observações:</b> ' + esc(d.obs) + '</p>' : ''));
 }
 
 /* ----- Auditores e metas ----- */
 function drawAuditores(el, d) {
   const ranking = d.linhas.map(function (l) {
-    return '<tr><td class="num">' + l.rank + '</td><td>' + esc(l.nome) + '<br><small class="muted">' + esc(l.perfil) + '</small></td><td class="num" data-v="' + l.n + '">' + l.n + '</td><td class="num" data-v="' + l.porSemana + '">' + String(l.porSemana).replace('.', ',') + '</td><td class="num">' + l.diasAtivos + '</td><td class="num">' + (l.n ? pc(l.media) : '—') + '</td><td>' + (l.n ? stk(l) : '') + '</td><td>' + fmtDt(l.ultima) + '</td></tr>';
-  }).join('') || '<tr><td colspan="8" class="muted">Nenhum auditor no escopo.</td></tr>';
+    return '<tr><td class="num">' + l.rank + '</td><td>' + esc(l.nome) + '<br><small class="muted">' + esc(l.perfil) + '</small></td><td class="num" data-v="' + l.n + '">' + l.n + '</td><td class="num" data-v="' + (l.naoFin || 0) + '">' + (l.naoFin || 0) + '</td><td class="num" data-v="' + l.porSemana + '">' + String(l.porSemana).replace('.', ',') + '</td><td class="num">' + l.diasAtivos + '</td><td class="num">' + (l.n ? pc(l.media) : '—') + '</td><td>' + (l.n ? stk(l) : '') + '</td><td>' + fmtDt(l.ultima) + '</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="muted">Nenhum auditor no escopo.</td></tr>';
   el.innerHTML = (d.limitado ? aviso('Os números consideram apenas as auditorias dentro dos dados que o seu perfil enxerga.') : '') +
     '<div class="cols"><div class="card"><div class="hd"><b>Ritmo de auditorias</b></div><div class="chartbox sm"><canvas id="a1"></canvas></div></div>' +
     '<div class="card"><div class="hd"><b>Auditorias por auditor</b></div><div class="chartbox sm"><canvas id="a2"></canvas></div></div></div>' +
-    '<div class="card"><div class="hd"><b>Ranking de auditores</b><span class="muted">' + d.total + ' auditoria(s) no período</span></div><div class="scroll"><table data-sort><thead><tr><th class="num">#</th><th data-s="t">Auditor</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Por semana</th><th class="num" data-s="n">Dias ativos</th><th class="num" data-s="n">Nota média</th><th>Resultado</th><th data-s="t">Última</th></tr></thead><tbody>' + ranking + '</tbody></table></div></div>' +
+    '<div class="card"><div class="hd"><b>Ranking de auditores</b><span class="muted">' + d.total + ' auditoria(s) no período</span></div><div class="scroll"><table data-sort><thead><tr><th class="num">#</th><th data-s="t">Auditor</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Não finalizadas</th><th class="num" data-s="n">Por semana</th><th class="num" data-s="n">Dias ativos</th><th class="num" data-s="n">Nota média</th><th>Resultado</th><th data-s="t">Última</th></tr></thead><tbody>' + ranking + '</tbody></table></div></div>' +
     '<div id="metasBox"></div>';
   mkChart('a1', { type: 'bar', data: { labels: d.serie.cols.map(function (c) { return c.slice(8, 10) + '/' + c.slice(5, 7); }), datasets: [{ label: 'Auditorias', backgroundColor: ink(), data: d.serie.v }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
   const top = d.linhas.filter(function (l) { return l.n > 0; }).slice(0, 10);
   mkChart('a2', { type: 'bar', data: { labels: top.map(function (l) { return l.nome; }), datasets: [{ label: 'Auditorias', backgroundColor: ink(), data: top.map(function (l) { return l.n; }) }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
   S.metas = d.metas; S.metaUsers = d.users; S.podeMetas = d.podeMetas;
+  S.podeAjustes = !!d.podeAjustes; S.ajustes = d.ajustes || []; // v11 (bloco F): só Site Leader e Admin recebem
   desenharMetas();
 }
 function resumoAlvos(m) {
@@ -2057,25 +2318,95 @@ function resumoAlvos(m) {
   m.alvos.forEach(function (a) { c[a.status]++; });
   return c;
 }
+/* v11 (bloco F): meta de rotina (diária ou semanal) */
+const ROT_FREQ = { Diario: 'Diária', Semanal: 'Semanal' }, ROT_MODO = { Livre: 'Livre', Rodizio: 'Rodízio', Todos: 'Todos no dia' };
+const DIAS_SEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const caixasDias = function (marcados) { return DIAS_SEM.map(function (d, i) { return '<label class="perm"><input type="checkbox" value="' + (i + 1) + '"' + (marcados.indexOf(i + 1) > -1 ? ' checked' : '') + '><span><b>' + d + '</b></span></label>'; }).join(''); };
+const tagsRotina = function (m) { return ' <span class="tag-t">' + esc(ROT_FREQ[m.freq] || m.freq) + '</span> <span class="tag-t">' + esc(ROT_MODO[m.modo] || m.modo) + '</span>'; };
+function linhaAlvoRotina(a) {
+  const q = a.qtdHoje || 0, p = q ? Math.min(100, a.feito / q * 100) : 0;
+  return '<div class="meta-t"><span class="nm">' + esc(a.nome) + '</span>' + meter(p, a.status) + '<span class="num">' + a.feito + ' / ' + q + '</span>' + pill(a.status, TXT_META[a.status]) +
+    '<small class="muted">' + esc(tpl('{0} de {1} dias positivos (30 dias)', [a.positivos, a.exigidos])) + '</small></div>';
+}
 function desenharMetas() {
   const box = $('#metasBox'); if (!box) return;
   const ms = (S.metas || []).slice().sort(function (a, b) { return b.ini.localeCompare(a.ini); });
   const lista = ms.map(function (m) {
     const c = resumoAlvos(m), alvo = m.tipo === 'Pessoa' ? ((S.metaUsers.find(function (u) { return u.email === String(m.alvo).toLowerCase(); }) || {}).nome || m.alvo) : 'Perfil ' + m.alvo;
     const linhas = m.alvos.map(function (a) {
+      if (m.freq) return linhaAlvoRotina(a);
       const p = Math.min(100, a.feito / m.qtd * 100);
       return '<div class="meta-t"><span class="nm">' + esc(a.nome) + '</span>' + meter(p, a.status) + '<span class="num">' + a.feito + ' / ' + m.qtd + '</span>' + pill(a.status, TXT_META[a.status]) + '</div>';
     }).join('') || '<div class="muted">Nenhum usuário ativo atende a esta meta.</div>';
-    return '<div class="card"><div class="hd"><div><b>' + esc(alvo) + '</b> · ' + m.qtd + ' auditoria(s)' + (m.processos.length ? ' em ' + esc(m.processos.join(', ')) : ' em qualquer processo') + '<br><small class="muted">' + fmtD(m.ini) + ' a ' + fmtD(m.fim) + (m.desc ? ' · ' + esc(m.desc) : '') + (m.ativa ? '' : ' · inativa') + '</small></div>' +
+    return '<div class="card"><div class="hd"><div><b>' + esc(alvo) + '</b> · ' + m.qtd + ' auditoria(s)' + (m.processos.length ? ' em ' + esc(m.processos.join(', ')) : ' em qualquer processo') + (m.freq ? tagsRotina(m) : '') + '<br><small class="muted">' + fmtD(m.ini) + ' a ' + (m.fim ? fmtD(m.fim) : 'sem fim') + (m.desc ? ' · ' + esc(m.desc) : '') + (m.ativa ? '' : ' · inativa') + '</small></div>' +
       (S.podeMetas ? '<div><button type="button" class="btn sm" data-meta-e="' + esc(m.id) + '">' + ic('pencil', 14) + 'Editar</button> <button type="button" class="btn sm bad" data-meta-x="' + esc(m.id) + '">' + ic('trash', 14) + 'Excluir</button></div>' : '') + '</div>' +
-      '<div class="muted" style="margin-bottom:6px"><span>No ritmo: ' + c.no_ritmo + '</span> · <span>Em risco: ' + c.em_risco + '</span> · <span>Atingidas: ' + c.atingida + '</span> · <span>Não atingidas: ' + c.nao_atingida + '</span></div>' + linhas + '</div>';
+      (m.freq ? '' : '<div class="muted" style="margin-bottom:6px"><span>No ritmo: ' + c.no_ritmo + '</span> · <span>Em risco: ' + c.em_risco + '</span> · <span>Atingidas: ' + c.atingida + '</span> · <span>Não atingidas: ' + c.nao_atingida + '</span></div>') + linhas + '</div>';
   }).join('') || '<div class="card">' + vz('Nenhuma meta cadastrada.') + '</div>';
-  box.innerHTML = '<div class="toolbar" style="margin-top:8px"><b style="font-size:15px">Metas</b>' + (S.podeMetas ? '<button type="button" class="btn pri" data-meta-n="1">' + ic('plus', 14) + 'Nova meta</button>' : '') + '<span class="muted">Só auditorias finalizadas contam para a meta.</span></div>' + lista;
+  box.innerHTML = '<div class="toolbar" style="margin-top:8px"><b style="font-size:15px">Metas</b>' + (S.podeMetas ? '<button type="button" class="btn pri" data-meta-n="1">' + ic('plus', 14) + 'Nova meta</button>' : '') + '<span class="muted">Só auditorias finalizadas contam para a meta.</span></div>' + lista + secaoAjustes();
+}
+/** v11 (bloco F): dispensas e exceções por pessoa. Só aparece para quem o servidor libera (Site Leader e Admin). */
+function secaoAjustes() {
+  if (!S.podeAjustes) return '';
+  const nome = function (em) { return em === '*' ? 'Todos' : ((S.metaUsers || []).find(function (u) { return u.email === em; }) || {}).nome || em; };
+  const itens = (S.ajustes || []).map(function (x) {
+    return '<div class="meta-t" data-aj="' + esc(x.id) + '"><span class="nm"><span class="tag-t">' + (x.tipo === 'Dispensa' ? 'Dispensa' : 'Exceção por pessoa') + '</span> <span>' + esc(nome(x.email)) + '</span></span>' +
+      '<span class="muted">' + (x.de || x.ate ? esc(fmtD(x.de)) + ' a ' + esc(fmtD(x.ate)) : '<span>Enquanto a meta valer</span>') + '</span>' + (x.motivo ? '<span class="muted">' + esc(x.motivo) + '</span>' : '') +
+      '<button type="button" class="btn sm bad" data-aj-x="' + esc(x.id) + '">' + ic('trash', 14) + 'Excluir</button></div>';
+  }).join('') || vz('Nenhum ajuste ou dispensa.');
+  return '<div class="toolbar" style="margin-top:12px"><b style="font-size:15px">Ajustes e dispensas</b><button type="button" class="btn pri" data-aj-n="1">' + ic('plus', 14) + 'Novo ajuste</button>' +
+    '<span class="muted">A dispensa tira a pessoa das metas de rotina no período. A exceção muda uma meta de rotina só para uma pessoa.</span></div><div class="card">' + itens + '</div>';
+}
+function abrirAjuste() {
+  const rot = (S.metas || []).filter(function (m) { return m.freq; });
+  modal('<div class="mhd"><h2 id="modalT">Novo ajuste</h2><button type="button" class="btn ico" data-fechar aria-label="Fechar">' + ic('x', 16) + '</button></div>' +
+    '<div class="grid"><label>Tipo<select id="aj-tipo"><option value="Dispensa">Dispensa (folga, férias, feriado)</option><option value="Pessoa">Exceção por pessoa</option></select><span class="err" data-ae="tipo"></span></label>' +
+    '<div id="aj-metaL" hidden><label>Meta de rotina <span class="req">*</span><select id="aj-meta">' + rot.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.qtd + ' · ' + (ROT_FREQ[m.freq] || m.freq) + ' · ' + (m.tipo === 'Pessoa' ? m.alvo : 'Perfil ' + m.alvo)) + '</option>'; }).join('') + '</select><span class="err" data-ae="idMeta"></span></label></div>' +
+    '<label>Pessoa <span class="req">*</span><select id="aj-email"></select><span class="err" data-ae="email"></span></label>' +
+    '<label>De<input type="date" id="aj-de"><span class="err" data-ae="de"></span></label>' +
+    '<label>Até<input type="date" id="aj-ate"><span class="err" data-ae="ate"></span></label>' +
+    '<label>Motivo (opcional)<input id="aj-motivo" maxlength="200"><span class="err" data-ae="motivo"></span></label></div>' +
+    '<div id="aj-exc" hidden><div class="grid"><label>Quantidade (vazio = igual à meta)<input type="number" id="aj-qtd" min="1" max="9999" step="1"><span class="err" data-ae="qtd"></span></label>' +
+    '<label>Modo<select id="aj-modo"><option value="">Igual à meta</option>' + Object.keys(ROT_MODO).map(function (k) { return '<option value="' + k + '">' + ROT_MODO[k] + '</option>'; }).join('') + '</select><span class="err" data-ae="modo"></span></label></div>' +
+    '<div class="sect">Processos (vazio = igual à meta)</div><div class="grid" id="aj-procs">' + S.procs.map(function (p) { return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"><span><b>' + esc(p) + '</b></span></label>'; }).join('') + '</div><span class="err" data-ae="processos"></span>' +
+    '<div class="sect">Dias da semana (vazio = igual à meta)</div><div class="grid" id="aj-dias">' + caixasDias([]) + '</div><span class="err" data-ae="dias"></span></div>' +
+    '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="aj-ok">Salvar ajuste</button></div>');
+  const tipo = function () {
+    const pes = $('#aj-tipo').value === 'Pessoa';
+    $('#aj-metaL').hidden = !pes; $('#aj-exc').hidden = !pes;
+    $('#aj-email').innerHTML = (pes ? '' : '<option value="*">Todos</option>') + (S.metaUsers || []).map(function (u) { return '<option value="' + esc(u.email) + '">' + esc(u.nome) + '</option>'; }).join('');
+  };
+  tipo(); $('#aj-tipo').onchange = tipo;
+  $('#aj-ok').onclick = salvarAjusteUI;
+}
+async function salvarAjusteUI() {
+  $$('#modal [data-ae]').forEach(function (s) { s.textContent = ''; });
+  const pes = $('#aj-tipo').value === 'Pessoa', marc = function (q) { return $$(q + ' input:checked').map(function (i) { return i.value; }); };
+  const o = { id: '', tipo: $('#aj-tipo').value, idMeta: pes ? $('#aj-meta').value : '*', email: $('#aj-email').value, de: $('#aj-de').value, ate: $('#aj-ate').value, motivo: $('#aj-motivo').value,
+    qtd: pes ? $('#aj-qtd').value : '', modo: pes ? $('#aj-modo').value : '', processos: pes ? marc('#aj-procs') : [], dias: pes ? marc('#aj-dias').map(Number) : [] };
+  const b = $('#aj-ok'); b.disabled = true; b.textContent = 'Salvando…';
+  let r;
+  try { r = await rpc('salvarAjusteMeta', o); } catch (x) { b.disabled = false; b.textContent = 'Salvar ajuste'; return; } // o rpc já mostrou o erro
+  if (!r.ok) {
+    Object.keys(r.erros || {}).forEach(function (k) { const s = $('#modal [data-ae="' + k + '"]'); if (s) s.textContent = r.erros[k]; });
+    toast(r.msg || 'Corrija os campos destacados.', true); b.disabled = false; b.textContent = 'Salvar ajuste'; return;
+  }
+  S.ajustes = r.ajustes; if (r.metas) S.metas = r.metas; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Ajuste salvo. Atualize a tela para ver o progresso.' : 'Ajuste salvo');
+}
+function excluirAjusteUI(id) {
+  modal('<div class="mhd"><h2 id="modalT">Excluir ajuste</h2></div><p>Excluir este ajuste? A meta volta a valer como foi cadastrada.</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="ax-ok">Excluir</button></div>');
+  $('#ax-ok').onclick = async function () {
+    $('#ax-ok').disabled = true;
+    let r;
+    try { r = await rpc('excluirAjusteMeta', id); } catch (e) { $('#ax-ok').disabled = false; return; } // o rpc já mostrou o erro
+    if (!r.ok) { toast(r.msg || 'Não foi possível excluir o ajuste.', true); fecharModal(); return; }
+    S.ajustes = r.ajustes; if (r.metas) S.metas = r.metas; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Ajuste excluído. Atualize a tela para ver o progresso.' : 'Ajuste excluído');
+  };
 }
 function abrirMeta(id) {
   const m = id ? (S.metas || []).find(function (x) { return x.id === id; }) : null;
   const hoje = ymd(new Date()), fim = new Date(); fim.setDate(fim.getDate() + 29);
-  const v = m || { tipo: 'Pessoa', alvo: '', qtd: 10, processos: [], ini: hoje, fim: ymd(fim), desc: '', ativa: true };
+  const v = m || { tipo: 'Pessoa', alvo: '', qtd: 10, processos: [], ini: hoje, fim: ymd(fim), desc: '', ativa: true, freq: '', modo: 'Livre', dias: [1, 2, 3, 4, 5] };
+  const freq = v.freq || '', dias = freq && (v.dias || []).length ? v.dias : [1, 2, 3, 4, 5];
   const perfis = []; (S.metaUsers || []).forEach(function (u) { if (perfis.indexOf(u.perfil) < 0) perfis.push(u.perfil); });
   S.metaEd = { id: id || '' };
   modal('<div class="mhd"><h2 id="modalT">' + (m ? 'Editar meta' : 'Nova meta') + '</h2><button type="button" class="btn ico" data-fechar aria-label="Fechar">' + ic('x', 16) + '</button></div>' +
@@ -2083,8 +2414,11 @@ function abrirMeta(id) {
     '<label><span id="mt-alvoL">Auditor</span> <span class="req">*</span><select id="mt-alvo"></select><span class="err" data-me="alvo"></span></label>' +
     '<label>Quantidade de auditorias <span class="req">*</span><input type="number" id="mt-qtd" min="1" max="9999" step="1" value="' + esc(v.qtd) + '"><span class="err" data-me="qtd"></span></label>' +
     '<label>Início <span class="req">*</span><input type="date" id="mt-ini" value="' + esc(v.ini) + '"><span class="err" data-me="ini"></span></label>' +
-    '<label>Fim <span class="req">*</span><input type="date" id="mt-fim" value="' + esc(v.fim) + '"><span class="err" data-me="fim"></span></label>' +
+    '<label>Fim <span class="req" id="mt-fimR">*</span><input type="date" id="mt-fim" value="' + esc(v.fim || '') + '"><span class="err" data-me="fim"></span></label>' +
+    '<label>Frequência<select id="mt-freq">' + [['', 'Período (início e fim)'], ['Diario', 'Diária'], ['Semanal', 'Semanal']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === freq ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><span class="err" data-me="freq"></span></label>' +
     '<label>Descrição (opcional)<input id="mt-desc" maxlength="200" value="' + esc(v.desc) + '"><span class="err" data-me="desc"></span></label></div>' +
+    '<div id="mt-rot"' + (freq ? '' : ' hidden') + '><div class="grid"><label>Modo<select id="mt-modo">' + Object.keys(ROT_MODO).map(function (k) { return '<option value="' + k + '"' + (k === (v.modo || 'Livre') ? ' selected' : '') + '>' + ROT_MODO[k] + '</option>'; }).join('') + '</select><span class="err" data-me="modo"></span></label></div>' +
+    '<div class="sect">Dias da semana</div><div class="grid" id="mt-dias">' + caixasDias(dias) + '</div><span class="err" data-me="dias"></span></div>' +
     '<div class="sect">Processos (vazio = qualquer processo)</div><div class="grid" id="mt-procs">' + S.procs.map(function (p) {
       return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"' + (v.processos.indexOf(p) > -1 ? ' checked' : '') + '><span><b>' + esc(p) + '</b></span></label>';
     }).join('') + '</div><span class="err" data-me="processos"></span>' +
@@ -2096,15 +2430,22 @@ function abrirMeta(id) {
     sel.innerHTML = '<option value="">Selecione…</option>' + lista.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (String(v.alvo).toLowerCase() === String(x[0]).toLowerCase() && v.tipo === t ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('');
   };
   alvos(); $('#mt-tipo').onchange = alvos;
+  const rotina = function () {
+    const f = $('#mt-freq').value, md = $('#mt-modo'), todos = md.querySelector('option[value="Todos"]');
+    $('#mt-rot').hidden = !f; $('#mt-fimR').hidden = !!f; todos.disabled = f === 'Semanal';
+    if (todos.disabled && md.value === 'Todos') md.value = 'Livre';
+  };
+  rotina(); $('#mt-freq').onchange = rotina;
   $('#mt-ok').onclick = salvarMetaUI;
 }
 async function salvarMetaUI() {
   $$('#modal [data-me]').forEach(function (s) { s.textContent = ''; });
-  const o = { id: S.metaEd.id, tipo: $('#mt-tipo').value, alvo: $('#mt-alvo').value, qtd: $('#mt-qtd').value, ini: $('#mt-ini').value, fim: $('#mt-fim').value, desc: $('#mt-desc').value, ativa: $('#mt-ativa').checked, processos: $$('#mt-procs input:checked').map(function (i) { return i.value; }) };
+  const o = { id: S.metaEd.id, tipo: $('#mt-tipo').value, alvo: $('#mt-alvo').value, qtd: $('#mt-qtd').value, ini: $('#mt-ini').value, fim: $('#mt-fim').value, desc: $('#mt-desc').value, ativa: $('#mt-ativa').checked, processos: $$('#mt-procs input:checked').map(function (i) { return i.value; }), freq: $('#mt-freq').value };
+  if (o.freq) { o.modo = $('#mt-modo').value; o.dias = $$('#mt-dias input:checked').map(function (i) { return Number(i.value); }); }
   const e = {};
   if (!o.alvo) e.alvo = 'Selecione para quem é a meta.';
   if (vazio(o.qtd) || !(Number(o.qtd) >= 1) || Math.floor(Number(o.qtd)) !== Number(o.qtd) || Number(o.qtd) > 9999) e.qtd = 'Informe um número inteiro entre 1 e 9999.';
-  if (!o.ini) e.ini = 'Informe a data inicial.'; if (!o.fim) e.fim = 'Informe a data final.';
+  if (!o.ini) e.ini = 'Informe a data inicial.'; if (!o.fim && !o.freq) e.fim = 'Informe a data final.';
   if (o.ini && o.fim && o.ini > o.fim) e.fim = 'A data final deve ser igual ou posterior à inicial.';
   const mostra = function (er) { Object.keys(er).forEach(function (k) { const s = $('#modal [data-me="' + k + '"]'); if (s) s.textContent = er[k]; }); };
   if (Object.keys(e).length) { mostra(e); toast('Corrija os campos destacados.', true); return; }
@@ -2112,7 +2453,7 @@ async function salvarMetaUI() {
   try {
     const r = await rpc('salvarMeta', o);
     if (!r.ok) { if (r.erros) mostra(r.erros); toast(r.msg || 'O servidor recusou a meta.', true); b.disabled = false; b.textContent = 'Salvar meta'; return; }
-    S.metas = r.metas; fecharModal(); desenharMetas(); toast('Meta salva');
+    if (r.metas) S.metas = r.metas; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Meta salva. Atualize a tela para ver o progresso.' : 'Meta salva');
   } catch (x) { b.disabled = false; b.textContent = 'Salvar meta'; }
 }
 async function excluirMetaUI(id) {
@@ -2123,7 +2464,7 @@ async function excluirMetaUI(id) {
     try {
       const r = await rpc('excluirMeta', id);
       if (!r.ok) { toast(r.msg, true); fecharModal(); return; }
-      S.metas = r.metas; fecharModal(); desenharMetas(); toast('Meta excluída');
+      if (r.metas) S.metas = r.metas; if (r.ajustes) S.ajustes = r.ajustes; fecharModal(); desenharMetas(); toast(r.recarregar ? 'Meta excluída. Atualize a tela para ver o progresso.' : 'Meta excluída');
     } catch (e) { $('#mx-ok').disabled = false; }
   };
 }
@@ -2262,6 +2603,8 @@ document.addEventListener('click', function (e) {
   if (t.closest('[data-meta-n]')) { abrirMeta(''); return; }
   const me = t.closest('[data-meta-e]'); if (me) { abrirMeta(me.dataset.metaE); return; }
   const mx = t.closest('[data-meta-x]'); if (mx) { excluirMetaUI(mx.dataset.metaX); return; }
+  if (t.closest('[data-aj-n]')) { abrirAjuste(); return; }
+  const ax = t.closest('[data-aj-x]'); if (ax) { excluirAjusteUI(ax.dataset.ajX); return; }
   if (t.closest('[data-fechar]')) { fecharModal(); return; }
   if (t.id === 'modal') fecharModal();
 });
@@ -2308,7 +2651,7 @@ async function loadMatriz() {
   if (!S.procs.length) { el.innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados na Matriz.') + '</div>'; return; }
   const chips = S.procs.map(function (p) { return '<button type="button" class="chip ' + (p === proc ? 'on' : '') + '" data-p="' + esc(p) + '">' + esc(p) + '</button>'; }).join(' ');
   const nota = '<div class="legend lnotas"><span>Conforme: ' + S.cfg.NOTA_MEDIA_PCT + '% ou mais</span><span>Em observação: ' + S.cfg.NOTA_CORTE_PCT + '% até menos de ' + S.cfg.NOTA_MEDIA_PCT + '%</span><span>Inconforme: abaixo de ' + S.cfg.NOTA_CORTE_PCT + '%</span><span>Vencido: mais de ' + S.cfg.DIAS_VIDA_UTIL_AUDITORIA + ' dias</span></div>';
-  el.innerHTML = '<div id="mbanner"></div><div class="card"><div class="toolbar">' + chips + '</div><div class="toolbar mfil" id="mleg"></div>' + nota +
+  el.innerHTML = '<div id="mbanner"></div>' + avisoJanelaMatriz() + '<div class="card"><div class="toolbar">' + chips + '</div><div class="toolbar mfil" id="mleg"></div>' + nota +
     '<small class="muted">' + (tipoProc(proc) ? 'Cada card é ' + (tipoProc(proc) === 'Doca' ? 'uma doca' : 'um cluster') + '.' : 'Cada card é o time de um líder.') + (pode('auditar') ? ' Clique para auditar.' : '') + '</small><div id="mg" class="mgrid" style="margin-top:12px">' + skel(6, 'sk-card') + '</div></div>';
   $$('#v-matriz .toolbar:first-child .chip').forEach(function (b) { b.onclick = function () { S.mp = b.dataset.p; S.mFiltro = ''; loadMatriz(); }; });
   $('#mleg').onclick = function (e) { const b = e.target.closest('[data-mf]'); if (!b) return; S.mFiltro = b.dataset.mf; if (S.mx[S.mp]) desenharMatriz(S.mx[S.mp]); };
@@ -2341,10 +2684,37 @@ async function loadMinhas() {
   const antes = prog ? '<div class="sect">' + esc(tr('Programadas pela liderança')) + '</div>' + prog : '';
   if (S.metasNovas > 0 || pg.some(function (m) { return m.nova; })) { rpc('marcarMetasVistas').then(function () { S.metasNovas = 0; renderNav(); }).catch(function () { /* o contador volta no próximo ciclo */ }); }
   el.innerHTML = antes + (prog && ms.length ? '<div class="sect">' + esc(tr('Metas individuais')) + '</div>' : '') + ms.map(function (m) {
+    if (m.rotina) return cartaoRotina(m);
     const p = Math.min(100, m.feito / m.qtd * 100);
     return '<div class="card"><div class="hd"><div><b>' + m.qtd + ' auditoria(s)' + (m.processos.length ? ' em ' + esc(m.processos.join(', ')) : ' em qualquer processo') + '</b><br><small class="muted">' + fmtD(m.ini) + ' a ' + fmtD(m.fim) + (m.desc ? ' · ' + esc(m.desc) : '') + '</small></div>' + pill(m.status, TXT_META[m.status]) + '</div>' +
       '<div class="meta-t"><span class="nm"><b>' + m.feito + '</b> de ' + m.qtd + '</span>' + meter(p, m.status) + '<span class="num">' + Math.round(p) + '%</span></div></div>';
   }).join('') || (prog ? '' : '<div class="card">' + vz('Você não tem metas ativas no momento.') + '</div>');
+}
+
+/** v11 (bloco F): cartão da meta de rotina em Minhas metas (hoje, o que falta, repetidas e os últimos 7 dias ou semanas). */
+function cartaoRotina(m) {
+  const h = m.hoje || {}, q = h.qtd || 0, p = q ? Math.min(100, h.feito / q * 100) : 0;
+  const tom = function (st) { return tr(TXT_META[st] || st); };
+  const marcas = (m.ult7 || []).map(function (u) { const t = fmtD(u.dia) + ' · ' + tom(u.status); return '<span class="' + esc(u.status) + '" role="img" title="' + esc(t) + '" aria-label="' + esc(t) + '"></span>'; }).join('');
+  return '<div class="card"><div class="hd"><div><b>' + esc(m.qtd + ' ' + tr('auditoria(s)')) + '</b> <span class="tag-t">' + esc(tr(ROT_FREQ[m.freq] || m.freq)) + '</span> <span class="tag-t">' + esc(tr(ROT_MODO[m.modo] || m.modo)) + '</span>' +
+    '<br><small class="muted">' + esc(m.processos.length ? m.processos.join(', ') : tr('Todos os processos')) + (m.desc ? ' · ' + esc(m.desc) : '') + '</small></div>' + pill(h.status, tom(h.status)) + '</div>' +
+    '<div class="meta-t"><span class="nm">' + esc(tpl(tr(m.freq === 'Semanal' ? 'Esta semana: {0} de {1}' : 'Hoje: {0} de {1}'), [h.feito, q])) + '</span>' + meter(p, h.status) + '<span class="num">' + Math.round(p) + '%</span></div>' +
+    ((h.falta || []).length ? '<div class="muted">' + esc(tpl(tr('Faltam: {0}'), [h.falta.join(', ')])) + '</div>' : '') +
+    ((h.repetidas || []).length ? '<div class="muted">' + esc(tpl(tr('Repetidas (não contam): {0}'), [h.repetidas.join(', ')])) + '</div>' : '') +
+    '<div class="ult7" data-ult7>' + marcas + '</div></div>';
+}
+/* v11 (bloco F): aviso da meta de rotina no formulário. Uma chamada por processo aberto; a falha só deixa o aviso vazio. */
+const AV_ROT = { chave: '', txt: '' };
+function textoAvisoRotina(r) {
+  const t = ((r && r.avisos) || []).map(function (x) { return x.tipo === 'repetida' ? tr('Este processo já foi auditado no ciclo do rodízio: a auditoria será gravada, mas não conta para a meta.') : tpl(tr('Para a meta de hoje ainda faltam: {0}'), [(x.procs || []).join(', ')]); });
+  return t.filter(function (x, i) { return t.indexOf(x) === i; }).join(' ');
+}
+function pedirAvisoRotina(F) {
+  if (!F.processo) { AV_ROT.chave = ''; AV_ROT.txt = ''; return; }
+  const chave = F.cid + '|' + F.processo; if (AV_ROT.chave === chave) return;
+  AV_ROT.chave = chave; AV_ROT.txt = '';
+  rpc('avisoRotina', F.processo).then(function (r) { if (AV_ROT.chave !== chave) return; AV_ROT.txt = textoAvisoRotina(r); const el = $('#avRot'); if (el) el.textContent = AV_ROT.txt; })
+    .catch(function () { if (AV_ROT.chave === chave) { AV_ROT.chave = ''; AV_ROT.txt = ''; } /* o aviso é só ajuda (o servidor decide ao gravar e registra a falha); a próxima renderização tenta de novo */ });
 }
 
 /* ---------- formulário de auditoria (1 a N colaboradores) ---------- */
@@ -2390,7 +2760,7 @@ function removerColab(F, nome) {
 }
 function novoForm(p, chave) {
   // cid: identifica este formulário; se o envio for repetido (rede caiu, erro depois de gravar), o servidor não grava duas vezes
-  const F = { processo: p || S.procs[0] || '', doca: '', colaboradores: [], lider: '', turno: '', obs: '', resp: {}, k: '', err: {}, faltam: [], busy: false, cid: 'f-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
+  const F = { processo: p || S.procs[0] || '', doca: '', colaboradores: [], lider: '', turno: '', obs: '', resp: {}, t: {}, k: '', err: {}, faltam: [], busy: false, cid: 'f-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
   if (chave) { if (tipoProc(F.processo)) aplicarDoca(F, chave); else aplicarLider(F, chave); }
   S.F = F;
 }
@@ -2400,6 +2770,9 @@ function aplicarEstado(F, r) {
   F.colaboradores = cols.map(String).filter(function (n, i, a) { return a.indexOf(n) === i && infoColab(n); }).slice(0, multi(F.processo) ? MAX_COLAB : 1);
   F.lider = typeof r.lider === 'string' ? r.lider : F.lider; F.turno = typeof r.turno === 'string' ? r.turno : F.turno;
   F.obs = typeof r.obs === 'string' ? r.obs : ''; F.resp = r.resp && typeof r.resp === 'object' ? r.resp : {};
+  // v11 (R3): horário de cada resposta; do rascunho só entram números
+  F.t = {};
+  if (r.t && typeof r.t === 'object') Object.keys(r.t).forEach(function (k) { if (typeof r.t[k] === 'number' && isFinite(r.t[k])) F.t[k] = r.t[k]; });
 }
 const temResp = function (F) { return Object.keys(F.resp).length > 0 || !!F.obs; };
 async function sincronizarChave() {
@@ -2468,7 +2841,8 @@ function renderForm(rolar) {
     '<div class="lab">Líder' + (d.lideres.length > 1 ? 'es' : '') + '<div class="ro">' + esc(d.lideres.join('; ') || '—') + '</div></div>' :
     '<label>Líder' + (tipo ? '' : ' (do time)') + '<select data-f="lider" class="' + inv('lider') + '">' + opts(lideres().map(function (p) { return p.Nome; }), F.lider) + '</select>' + em('lider') + '</label>';
   const turnoNota = d.turnos.length > 1 ? '<small class="muted">Colaboradores de turnos diferentes: escolha o turno desta auditoria.</small>' : '';
-  $('#v-form').innerHTML = (nErr ? '<div class="alert" id="falerta">' + ic('alert', 16) + '<span>Há campos obrigatórios pendentes. Corrija os itens destacados em vermelho.</span></div>' : '') +
+  pedirAvisoRotina(F);
+  $('#v-form').innerHTML = avisoJanelaForm(F.processo) + '<div id="avRot" role="status" aria-live="polite">' + esc(AV_ROT.chave === F.cid + '|' + F.processo ? AV_ROT.txt : '') + '</div>' + (nErr ? '<div class="alert" id="falerta">' + ic('alert', 16) + '<span>Há campos obrigatórios pendentes. Corrija os itens destacados em vermelho.</span></div>' : '') +
     '<div class="card grid">' +
     '<label>Processo' + star + '<select data-f="processo" class="' + inv('processo') + '">' + opts(S.procs, F.processo) + '</select>' + em('processo') + '</label>' +
     (tipo ? '<label>' + (tipo === 'Doca' ? 'Doca' : 'Cluster') + star + '<select data-f="doca" class="' + inv('doca') + '">' + optsEst(tipo, F.doca) + '</select>' + em('doca') + '</label>' : '') +
@@ -2482,7 +2856,7 @@ function renderForm(rolar) {
     '<div class="card">' + (E.itens ? '<div class="alert">' + ic('alert', 16) + '<span>' + esc(E.itens) + '</span></div>' : '') +
     (Object.keys(g).map(function (k) {
       return '<div class="sub">' + esc(nomeSub(procF, k)) + '</div>' + g[k].map(function (i) {
-        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span>' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
+        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span class="it-t">' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
       }).join('');
     }).join('') || '<p>Nenhum item cadastrado para este processo.</p>') +
     '<label style="margin-top:12px">Observações (máx. 500)<textarea data-f="obs" rows="3" class="' + inv('obs') + '">' + esc(F.obs) + '</textarea>' + em('obs') + '</label></div>' +
@@ -2519,13 +2893,13 @@ function auto() {
   const s = $('#sv'); if (s) s.textContent = 'Salvando…';
   tmr = setTimeout(function () { salvarRasc(false); }, 1200);
 }
-const estadoRasc = function (F) { return { colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, obs: F.obs, resp: F.resp }; };
+const estadoRasc = function (F) { return { colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, obs: F.obs, resp: F.resp, t: F.t }; };
 async function salvarRasc(manual) {
   const F = S.F; if (!F || F.busy || (!manual && (F.sync || F.noAuto === chaveF(F)))) return;
   const chave = chaveF(F);
   if (!chave) { if (manual) toast(tipoProc(F.processo) ? 'Selecione ' + (tipoProc(F.processo) === 'Doca' ? 'a doca' : 'o cluster') + ' antes de salvar o rascunho.' : 'Selecione o colaborador antes de salvar o rascunho.', true); return; }
   pend = rpc('salvarRascunho', { processo: F.processo, chave: chave, estado: estadoRasc(F) });
-  try { await pend; } catch (e) { const sf = $('#sv'); if (sf) sf.textContent = 'Falha ao salvar o rascunho'; return; }
+  try { await pend; } catch (e) { const sf = $('#sv'); if (sf) sf.textContent = 'Falha ao salvar o rascunho'; if (manual) toast(e.message || 'Falha ao salvar o rascunho', true); return; }
   const s = $('#sv'); if (s) s.textContent = 'Rascunho salvo ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
   if (manual) toast('Rascunho salvo');
 }
@@ -2555,8 +2929,8 @@ async function finalizar() {
   const bf = $('#bFin'); if (bf) { bf.disabled = true; bf.textContent = 'Salvando…'; }
   try {
     await pend.catch(function () {});
-    const respostas = itens.map(function (i) { const r = F.resp[i._row]; return { k: i._row, id: i.ID_Subprocesso, ok: r === 'na' ? null : r }; }); // id: o servidor confere que a linha ainda é o mesmo item
-    const r = await rpc('salvarAuditoria', { processo: F.processo, doca: F.doca, colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, observacoes: F.obs, respostas: respostas, clientId: F.cid });
+    const respostas = itens.map(function (i) { const r = F.resp[i._row], o = { k: i._row, id: i.ID_Subprocesso, ok: r === 'na' ? null : r }; if (typeof (F.t || {})[i._row] === 'number') o.t = F.t[i._row]; return o; }); // id: o servidor confere que a linha ainda é o mesmo item
+    const r = await rpc('salvarAuditoria', { processo: F.processo, doca: F.doca, colaboradores: F.colaboradores, lider: F.lider, turno: F.turno, observacoes: F.obs, respostas: respostas, relogio: Date.now(), clientId: F.cid });
     if (!r.ok) { F.busy = false; F.err = r.erros || {}; F.faltam = r.faltam || []; renderForm(true); toast('O servidor recusou a auditoria. Corrija os campos destacados.', true); return; }
     toast('Auditoria salva: ' + String(r.pct).replace('.', ',') + '% — ' + r.status); S.F = null; S.mx = {}; nav('matriz');
   } catch (e) { F.busy = false; if (bf) { bf.disabled = false; bf.textContent = 'Finalizar auditoria'; } }
@@ -2575,6 +2949,7 @@ document.addEventListener('change', async function (e) {
   const F = S.F;
   if (t.dataset.q) {
     F.resp[t.dataset.q] = t.value === '1' ? true : t.value === '0' ? false : 'na'; F.rev = (F.rev || 0) + 1;
+    F.t = F.t || {}; F.t[t.dataset.q] = Date.now(); // v11 (R3): o servidor valida e corrige o relógio
     if (F.err) delete F.err.itens;
     const se = $('#v-form [data-ferr="itens"]'); if (se) se.textContent = '';
     const al = $('#falerta'); if (al && !Object.keys(F.err || {}).length) al.remove();
@@ -2585,7 +2960,7 @@ document.addEventListener('change', async function (e) {
   const f = t.dataset.f; if (!f) return;
   if (f === 'obs' || f === 'turno' || (f === 'lider' && tipoProc(F.processo))) { F[f] = t.value; if (f === 'obs') F.rev = (F.rev || 0) + 1; if (f === 'turno') F.turnoEsc = true; limparErroCampo(t); auto(); return; }
   if (f === 'processo') {
-    F.processo = t.value; F.doca = ''; F.resp = {}; F.k = ''; F.faltam = []; F.err = {}; F.obs = '';
+    F.processo = t.value; F.doca = ''; F.resp = {}; F.t = {}; F.k = ''; F.faltam = []; F.err = {}; F.obs = '';
     if (!multi(F.processo)) F.colaboradores = F.colaboradores.slice(0, 1);
     F.lider = ''; F.turno = ''; F.turnoEsc = false; sincDerivados(F);
     renderForm(); if (await sincronizarChave()) renderForm(); return;
@@ -2672,10 +3047,10 @@ document.addEventListener('input', function (e) {
 const SCH = {
   Cad_Estrutura: [['Tipo', ['Doca', 'Cluster'], 1, 'Tipo'], ['Identificador', 'text', 1, 'Identificador (ex: A-10)'], ['Cor', 'COR', 1, 'Cor'], ['Simbolo', 'SIMB', 1, 'Símbolo'], ['Lider_Padrao', 'LIDER', 0, 'Líder padrão'], ['Turno_Padrao', 'TURNO', 0, 'Turno padrão']],
   Cad_Pessoas: [['Nome', 'text', 1, 'Nome'], ['Cargo', ['Líder', 'Colaborador'], 1, 'Cargo'], ['Turno', 'TURNO', 1, 'Turno'], ['Lider', 'LIDER', 0, 'Líder (obrigatório p/ colaborador)'], ['Status_Ativo', ['Sim', 'Não'], 1, 'Ativo']],
-  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Crítico'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)']]
+  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Peso: Crítico (Sim) ou Importante (Não)'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)']]
 };
 /** Feedback imediato: só Site Leader e Admin (permissão de obrigações) veem e definem o campo; o servidor também não o envia aos outros. */
-function campoCadVisivel(c) { return c[0] !== 'Feedback_Imediato' || pode('obrigacoes'); }
+function campoCadVisivel(c) { return c[0] !== 'Feedback_Imediato'; } // v11: a marcação foi unificada no Crítico e saiu da tela
 const ABA_NOME = { Cad_Estrutura: 'Docas e clusters', Cad_Pessoas: 'Pessoas', Cad_Processos_Perguntas: 'Perguntas' };
 const ABA_NOVO = { Cad_Estrutura: 'Nova doca ou cluster', Cad_Pessoas: 'Nova pessoa', Cad_Processos_Perguntas: 'Nova pergunta' };
 const ABA_EDIT = { Cad_Estrutura: 'Editar doca ou cluster', Cad_Pessoas: 'Editar pessoa', Cad_Processos_Perguntas: 'Editar pergunta' };
@@ -2937,9 +3312,158 @@ document.addEventListener('input', function (e) {
 
 /* ---------- configurações ---------- */
 function loadCfg() {
-  $('#v-cfg').innerHTML = '<div id="cfgBase"></div><div id="emailRel"></div>';
-  if (pode('config')) loadCfgBase();
+  $('#v-cfg').innerHTML = '<div id="cfgBase"></div><div id="cfgFb"></div><div id="cfgJanela"></div><div id="emailRel"></div>';
+  if (pode('config')) { loadCfgBase(); loadParamsFb(); loadJanelas(); }
   if (pode('email_rel')) carregarEmailRel();
+}
+/* v11: parâmetros de feedback (padrão global e exceção do Hub; o servidor decide quem edita cada um) */
+const FB_PAR = [
+  ['FEEDBACK_MIN_AUDITORIAS', 'Auditorias abaixo da nota de corte que geram o feedback', 1, 50, '1'],
+  ['FB_JANELA_DIAS', 'Janela para contar as auditorias (dias)', 1, 365, '1'],
+  ['FB_NOTA_CORTE_PCT', 'Nota de corte dos itens Importantes (%)', 0.1, 100, 'any'],
+  ['FB_MIN_CRITICOS', 'Auditorias com item crítico reprovado que geram o feedback', 1, 50, '1'],
+  ['FB_PRAZO_DIAS', 'Prazo para registrar o feedback (dias)', 1, 90, '1']
+];
+async function loadParamsFb() {
+  const el = $('#cfgFb'); if (!el) return;
+  el.innerHTML = '<div class="card" style="max-width:760px">' + skel(3) + '</div>';
+  let r;
+  try { r = await rpc('getParamsFeedback'); } catch (e) { el.innerHTML = '<div class="card" style="max-width:760px" role="alert">Não foi possível carregar os parâmetros de feedback.</div>'; return; }
+  if (!$('#cfgFb')) return;
+  const campos = function (esc0, vals, ph) {
+    return FB_PAR.map(function (c) {
+      const id = 'pf' + esc0 + '_' + c[0];
+      return '<label for="' + id + '">' + esc(c[1]) + (esc0 === 'g' ? ' <span class="req">*</span>' : '') + '<input type="number" id="' + id + '" data-pf="' + c[0] + '" min="' + c[2] + '" max="' + c[3] + '" step="' + c[4] + '" aria-describedby="' + id + '_e" value="' + esc(vals[c[0]]) + '"' + (ph ? ' placeholder="' + esc(String(ph[c[0]])) + '"' : '') + '><span class="err" id="' + id + '_e"></span></label>';
+    }).join('');
+  };
+  const secao = function (esc0, titulo, texto, vals, ph) {
+    return '<div class="card" style="max-width:760px" data-pfsec="' + esc0 + '"><b role="heading" aria-level="3">' + esc(titulo) + '</b><p class="muted">' + esc(texto) + '</p><div class="grid">' + campos(esc0, vals, ph) + '</div>' +
+      '<div style="margin-top:10px"><button type="button" class="btn pri" data-pfsalvar="' + esc0 + '">Salvar parâmetros</button></div></div>';
+  };
+  el.innerHTML = '<div class="card" style="max-width:760px"><b role="heading" aria-level="2">Parâmetros de feedback</b><p class="muted">Um item crítico reprovado gera o feedback pela contagem de críticos. Sem crítico reprovado, vale a nota só dos itens Importantes comparada com a nota de corte. A contagem de críticos zera quando um feedback do colaborador é registrado.</p></div>' +
+    (r.podeGlobal ? secao('g', 'Padrão para todos os Hubs', 'Vale para os Hubs que não têm exceção.', r.global, null) : '') +
+    (r.podeHub ? secao('h', 'Exceção deste Hub', 'Deixe em branco para usar o padrão (o valor em uso aparece no campo vazio).', r.doHub, r.efetivo) : '') +
+    (!r.podeGlobal && !r.podeHub ? '<div class="card" style="max-width:760px"><p class="muted">Parâmetros em uso: ' + FB_PAR.map(function (c) { return esc(c[1]) + ': ' + esc(String(r.efetivo[c[0]])); }).join('; ') + '.</p></div>' : '');
+  $$('#cfgFb [data-pfsalvar]').forEach(function (b) { b.onclick = function () { salvarParamsFb(b.getAttribute('data-pfsalvar')); }; });
+}
+async function salvarParamsFb(esc0) {
+  const sec = $('#cfgFb [data-pfsec="' + esc0 + '"]'), valores = {}, b = sec.querySelector('[data-pfsalvar]');
+  sec.querySelectorAll('[data-pf]').forEach(function (i) { valores[i.getAttribute('data-pf')] = i.value.trim(); i.removeAttribute('aria-invalid'); $('#' + i.id + '_e').textContent = ''; });
+  b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const r = await rpc('salvarParamsFeedback', { escopo: esc0 === 'g' ? 'global' : 'hub', valores: valores });
+    if (!r.ok) {
+      const er = r.erros || {}, prim = Object.keys(er)[0];
+      Object.keys(er).forEach(function (k) { const i = sec.querySelector('[data-pf="' + k + '"]'); if (i) { i.setAttribute('aria-invalid', 'true'); $('#' + i.id + '_e').textContent = er[k]; } });
+      toast(r.msg || 'Corrija os campos destacados.', true);
+      if (prim) { const i = sec.querySelector('[data-pf="' + prim + '"]'); if (i) i.focus(); }
+      return;
+    }
+    toast('Parâmetros de feedback salvos.');
+    loadParamsFb();
+  } catch (e) { toast(e.message || 'Não foi possível salvar.', true); }
+  finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Salvar parâmetros'; } }
+}
+/* v11 (R5): janela de horário por processo. O navegador só avisa; quem decide é o servidor. */
+const DIAS_J = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+/** Mesmo formato do servidor (lerJanela_): HH:MM-HH:MM|dias. Inválido = null (o servidor também ignora). */
+function lerJanelaCli(txt) {
+  const m = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})(?:\|([1-7](?:,[1-7])*))?$/.exec(String(txt == null ? '' : txt).trim());
+  if (!m || Number(m[1]) > 23 || Number(m[3]) > 23 || Number(m[2]) > 59 || Number(m[4]) > 59) return null;
+  const ini = Number(m[1]) * 60 + Number(m[2]), fim = Number(m[3]) * 60 + Number(m[4]);
+  const dias = m[5] ? m[5].split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7];
+  if (ini === fim || dias.some(function (d, i) { return dias.indexOf(d) !== i; })) return null;
+  return { ini: ini, fim: fim, dias: dias, txtIni: m[1] + ':' + m[2], txtFim: m[3] + ':' + m[4] };
+}
+/** Dia ISO e minutos de agora no fuso do servidor (tz do bootstrap). Sem Intl: null (sem aviso). */
+function agoraTz() {
+  try {
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: S.tz || undefined, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    const dia = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1;
+    return dia ? { dia: dia, min: (Number(p.hour) % 24) * 60 + Number(p.minute) } : null;
+  } catch (e) { return null; }
+}
+/** A janela do processo, se ele estiver fora dela agora; senão null. */
+function janelaFechadaAgora(proc) {
+  const j = lerJanelaCli((S.janelas || {})[proc]), ag = j ? agoraTz() : null;
+  if (!j || !ag) return null;
+  const tem = function (d) { return j.dias.indexOf(d) > -1; };
+  const aberta = j.ini < j.fim ? tem(ag.dia) && ag.min >= j.ini && ag.min < j.fim : (tem(ag.dia) && ag.min >= j.ini) || (tem(ag.dia === 1 ? 7 : ag.dia - 1) && ag.min < j.fim);
+  return aberta ? null : j;
+}
+function faixaJ(j) { return j.txtIni + ' ' + tr('às') + ' ' + j.txtFim; }
+function avisoJanelaMatriz() {
+  if (!pode('auditar')) return '';
+  const f = S.procs.map(function (p) { const j = janelaFechadaAgora(p); return j ? p + ' (' + faixaJ(j) + ')' : ''; }).filter(Boolean);
+  return f.length ? '<div class="note warn" data-janela-aviso style="margin-bottom:12px">' + ic('clock', 16) + '<span><span>Fora da janela de horário agora:</span> ' + esc(f.join('; ')) + '</span></div>' : '';
+}
+function avisoJanelaForm(proc) {
+  const j = janelaFechadaAgora(proc); if (!j) return '';
+  return '<div class="note warn" data-janela-aviso style="margin-bottom:12px">' + ic('clock', 16) + '<span>' +
+    (pode('auditar_fora_janela') ? '<span>Fora da janela de horário: seu perfil pode auditar mesmo assim (fica registrado).</span>' : '<span>Fora da janela de horário:</span> ' + esc(faixaJ(j))) + '</span></div>';
+}
+async function loadJanelas() {
+  const el = $('#cfgJanela'); if (!el) return;
+  el.innerHTML = '<div class="card" style="max-width:760px">' + skel(3) + '</div>';
+  let r;
+  try { r = await rpc('getJanelas'); } catch (e) { el.innerHTML = '<div class="card" style="max-width:760px" role="alert">Não foi possível carregar as janelas de horário.</div>'; return; }
+  if (!$('#cfgJanela')) return;
+  const procs = Object.keys(r.efetivo || {});
+  const linhaJ = function (s0, p, n, txt) {
+    const livre = s0 === 'h' && String(txt || '').toUpperCase() === 'LIVRE', j = livre ? null : lerJanelaCli(txt), id = 'jn' + s0 + n, dis = livre ? ' disabled' : '';
+    const dias = DIAS_J.map(function (d, i) { return '<label class="perm"><input type="checkbox" data-jdia="' + (i + 1) + '"' + (!j || j.dias.indexOf(i + 1) > -1 ? ' checked' : '') + dis + '><span>' + d + '</span></label>'; }).join('');
+    return '<fieldset data-jproc="' + esc(p) + '" style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0"><legend><b>' + esc(p) + '</b></legend><div class="toolbar">' +
+      '<label for="' + id + 'i">Início</label><input type="time" id="' + id + 'i" data-jini aria-describedby="' + id + 'e" value="' + (j ? j.txtIni : '') + '"' + dis + '>' +
+      '<label for="' + id + 'f">Fim</label><input type="time" id="' + id + 'f" data-jfim aria-describedby="' + id + 'e" value="' + (j ? j.txtFim : '') + '"' + dis + '>' + dias +
+      (s0 === 'h' ? '<label class="perm"><input type="checkbox" data-jlivre' + (livre ? ' checked' : '') + '><span>Sem janela</span></label>' : '') +
+      '</div><span class="err" id="' + id + 'e" data-jerr>' + (txt && !livre && !j ? esc('Valor inválido na planilha (ignorado): ' + txt) : '') + '</span></fieldset>';
+  };
+  const secao = function (s0, titulo, texto, vals) {
+    return '<div class="card" style="max-width:760px" data-jsec="' + s0 + '"><b role="heading" aria-level="3">' + esc(titulo) + '</b><p class="muted">' + esc(texto) + '</p>' +
+      procs.map(function (p, n) { return linhaJ(s0, p, n, vals[p]); }).join('') +
+      '<div style="margin-top:10px"><button type="button" class="btn pri" data-jsalvar="' + s0 + '">Salvar janelas</button></div></div>';
+  };
+  const emUso = function () {
+    return '<div class="card" style="max-width:760px"><ul class="muted">' + procs.map(function (p) { const j = lerJanelaCli(r.efetivo[p]); return '<li>' + esc(p) + ': <span>' + (j ? esc(faixaJ(j)) : 'Sem janela') + '</span></li>'; }).join('') + '</ul></div>';
+  };
+  el.innerHTML = '<div class="card" style="max-width:760px"><b role="heading" aria-level="2">Janela de horário por processo</b><p class="muted">Fora da janela, a auditoria nova e o rascunho novo são recusados. Quem tem a permissão de auditar fora da janela pode auditar, e cada uso fica registrado. Uma faixa que passa da meia-noite vale para o dia em que começa.</p></div>' +
+    (r.podeGlobal ? secao('g', 'Padrão para todos os Hubs', 'Vale para os Hubs que não têm exceção.', r.global || {}) : '') +
+    (r.podeHub ? secao('h', 'Exceção deste Hub', 'Deixe em branco para usar o padrão. "Sem janela" libera o processo neste Hub.', r.doHub || {}) : '') +
+    (!r.podeGlobal && !r.podeHub ? emUso() : '');
+  el.onchange = function (e) {
+    const c = e.target; if (!c.matches || !c.matches('[data-jlivre]')) return;
+    c.closest('[data-jproc]').querySelectorAll('[data-jini],[data-jfim],[data-jdia]').forEach(function (i) { i.disabled = c.checked; });
+  };
+  $$('#cfgJanela [data-jsalvar]').forEach(function (b) { b.onclick = function () { salvarJanelasCli(b.getAttribute('data-jsalvar')); }; });
+}
+async function salvarJanelasCli(s0) {
+  const sec = $('#cfgJanela [data-jsec="' + s0 + '"]'), b = sec.querySelector('[data-jsalvar]'), valores = {}, linhas = $$('#cfgJanela [data-jsec="' + s0 + '"] [data-jproc]');
+  linhas.forEach(function (l) {
+    const p = l.getAttribute('data-jproc'), ini = l.querySelector('[data-jini]').value.trim(), fim = l.querySelector('[data-jfim]').value.trim(), lv = l.querySelector('[data-jlivre]');
+    l.querySelector('[data-jini]').removeAttribute('aria-invalid'); l.querySelector('[data-jerr]').textContent = '';
+    if (lv && lv.checked) { valores[p] = 'LIVRE'; return; }
+    if (!ini && !fim) { valores[p] = ''; return; }
+    const dias = Array.from(l.querySelectorAll('[data-jdia]')).filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-jdia'); });
+    valores[p] = ini + '-' + fim + (dias.length === 7 ? '' : '|' + dias.join(','));
+  });
+  b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const r = await rpc('salvarJanelas', { escopo: s0 === 'g' ? 'global' : 'hub', valores: valores });
+    if (!r.ok) {
+      const er = r.erros || {}; let prim = null;
+      linhas.forEach(function (l) {
+        const m = er[l.getAttribute('data-jproc')]; if (!m) return;
+        const i = l.querySelector('[data-jini]'); i.setAttribute('aria-invalid', 'true'); l.querySelector('[data-jerr]').textContent = m; if (!prim) prim = i;
+      });
+      toast(r.msg || 'Corrija os campos destacados.', true);
+      if (prim) prim.focus();
+      return;
+    }
+    toast('Janelas de horário salvas');
+    loadJanelas();
+  } catch (e) { toast(e.message || 'Não foi possível salvar.', true); }
+  finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Salvar janelas'; } }
 }
 function loadCfgBase() {
   $('#cfgBase').innerHTML = '<div class="card grid" style="max-width:760px">' +
@@ -3029,17 +3553,35 @@ function abasAc() {
   const a = [];
   if (pode('autorizar') && tela('autorizar')) a.push('autorizar');
   if (S.ac.pode.usuarios) a.push('usuarios');
-  if (S.ac.pode.perfis) a.push('perfis');
+  if (S.ac.pode.perfis) { a.push('perfis'); a.push('seg'); }
   if (S.ac.pode.regras) a.push('regras');
-  a.push('log');
-  if (S.ac.pode.perfis) a.push('seg');
   if (hubsAba()) a.push('hubs');
+  a.push('log');
   return a;
 }
-const AC_NOME = { autorizar: 'Autorizações', usuarios: 'Usuários', perfis: 'Perfis', regras: 'Regras de auditoria', log: 'Histórico de alterações', seg: 'Segurança', hubs: 'Hubs' };
+const AC_NOME = { autorizar: 'Autorizações', usuarios: 'Usuários', perfis: 'Perfis de acesso', seg: 'Segurança', regras: 'Regras de auditoria', hubs: 'Hubs', log: 'Histórico de alterações' };
+const AC_AJUDA = {
+  autorizar: 'Aprove ou recuse os pedidos de acesso de quem ainda não tem permissão para entrar.',
+  usuarios: 'Cadastre quem pode entrar no sistema e escolha o perfil de cada pessoa.',
+  perfis: 'Defina o que cada perfil pode ver e fazer no sistema.',
+  seg: 'Confira verificações automáticas sobre a segurança dos acessos.',
+  regras: 'Defina, para cada líder, quem ele pode auditar e o que ele vê.',
+  hubs: 'Cadastre e edite os Hubs, que separam os dados de cada unidade.',
+  log: 'Veja quem alterou usuários e perfis, e quando.'
+};
+/** Grupos visuais da barra de abas de Acessos: rótulo (ou null) e as abas que ele reúne, na ordem de exibição. */
+const AC_GRUPOS = [{ nome: 'Pessoas', abas: ['autorizar', 'usuarios'] }, { nome: 'Perfis e permissões', abas: ['perfis', 'seg'] }, { nome: null, abas: ['regras'] }, { nome: null, abas: ['hubs'] }, { nome: null, abas: ['log'] }];
 function renderAcessos() {
   const el = $('#v-acessos'), abas = abasAc();
-  const tabs = '<div class="tabs">' + abas.map(function (k) { return '<button type="button" class="' + (k === S.acTab ? 'on' : '') + '" data-at="' + k + '">' + AC_NOME[k] + (k === 'autorizar' && S.pend > 0 ? '<span class="badge-n">' + S.pend + '</span>' : '') + '</button>'; }).join('') + '</div>';
+  const botao = function (k) { const on = k === S.acTab; return '<button type="button" class="' + (on ? 'on' : '') + '" data-at="' + k + '"' + (on ? ' aria-current="true" aria-describedby="acAjuda"' : '') + '>' + esc(tr(AC_NOME[k])) + (k === 'autorizar' && S.pend > 0 ? '<span class="badge-n">' + S.pend + '</span>' : '') + '</button>'; };
+  let ng = 0;
+  const tabs = '<div class="tabs" role="group" aria-label="' + esc(tr('Seções de Acessos')) + '">' + AC_GRUPOS.map(function (g) {
+    const vis = g.abas.filter(function (k) { return abas.indexOf(k) > -1; });
+    if (!vis.length) return '';
+    if (!g.nome) return vis.map(botao).join('');
+    const id = 'acg-' + (++ng);
+    return '<div class="tab-g" role="group" aria-labelledby="' + id + '"><span class="tab-grupo" id="' + id + '">' + esc(tr(g.nome)) + '</span>' + vis.map(botao).join('') + '</div>';
+  }).join('') + '</div><p class="muted" id="acAjuda">' + esc(tr(AC_AJUDA[S.acTab] || '')) + '</p>';
   el.innerHTML = tabs + '<div id="acBody"></div>';
   if (S.acTab === 'usuarios' && S.acSol) drawUsuarios({ vals: { Email_Google: S.acSol.email, Nome: S.acSol.nome, Status_Ativo: 'Sim', Hub: S.acSol.hub || '' }, edit: null, erros: {} });
   else if (S.acTab === 'autorizar') drawAutorizar('#acBody');
@@ -3233,7 +3775,7 @@ document.addEventListener('click', function (e) {
   const t = e.target; if (!t.closest || !t.closest('#v-acessos')) return;
   const q = function (s) { return t.closest(s); };
   let x;
-  if ((x = q('[data-at]'))) { S.acSol = null; S.acTab = x.dataset.at; S.acSel = null; S.acEdit = null; S.acDel = -1; renderAcessos(); }
+  if ((x = q('[data-at]'))) { S.acSol = null; S.acTab = x.dataset.at; S.acSel = null; S.acEdit = null; S.acDel = -1; renderAcessos(); const nb = $('#v-acessos .tabs [data-at="' + S.acTab + '"]'); if (nb) nb.focus(); }
   else if ((x = q('[data-ue]'))) { S.acSol = null; S.acEdit = S.ac.usuarios[Number(x.dataset.ue)]; S.acDel = -1; drawUsuarios(); window.scrollTo(0, 0); }
   else if ((x = q('[data-ux]'))) excluirUsuarioUI(Number(x.dataset.ux));
   else if (q('#uSalvar')) salvarUsuarioUI();
@@ -3321,12 +3863,18 @@ function aplicarMetasNovas(n) {
   S.metasNovas = n; renderNav();
   if (S.v === 'minhas' && !S.busy && $('#modal').classList.contains('hidden')) loadMinhas(); // quem já está na tela vê a meta nova na hora
 }
+/** Gatilho agendado faltando (R10): selo no menu da rota cfg, só para quem gere o relatório por e-mail. */
+function aplicarGatilhosFalta(v) {
+  if (typeof v !== 'boolean' || !pode('email_rel') || v === !!S.gatilhosFalta) return;
+  S.gatilhosFalta = v; renderNav();
+}
 /** Resposta do pulso: cada selo que veio é aplicado; o que não veio (sem permissão ou erro no servidor) mantém o último valor. */
 function aplicarPulso(r) {
   if (!r || !S.u || !Array.isArray(S.u.telas)) return; // boot que falhou deixa S.u sem telas: nada a aplicar
   aplicarPend(r.pend);
   aplicarMetasNovas(r.metasNovas);
   if (r.fb) aplicarFbSonda(r.fb);
+  aplicarGatilhosFalta(r.gatilhosFalta);
   if (typeof r.online === 'number') { const n = $('#onlineN'); if (n) n.textContent = r.online; }
 }
 
@@ -3558,6 +4106,7 @@ function iniciarApp(b) {
   $('#nav').addEventListener('click', function (e) {
     const g = e.target.closest('button[data-g]');
     if (g) { S.gopen = !(g.getAttribute('aria-expanded') === 'true'); renderNav(); return; }
+    const hs = e.target.closest('button[data-s]'); if (hs) { navAlternar(hs.dataset.s); return; }
     const v = e.target.closest('button[data-v]'); if (v) { if (v.dataset.v === S.v) S.det = null; nav(v.dataset.v); }
   });
   document.addEventListener('click', function (e) { const a = e.target.closest && e.target.closest('[data-vai]'); if (a) { e.preventDefault(); nav(a.dataset.vai); } });
@@ -3605,8 +4154,24 @@ async function carregarEmailRel() {
   try { S.er = await rpc('listarEmailRel'); } catch (e) { el.innerHTML = '<div class="card" style="max-width:760px">Não foi possível carregar o envio de relatórios. Tente atualizar.</div>'; return; }
   desenharEmailRel();
 }
+const ER_GAT_ROT = { rel: 'Relatório por e-mail (22h)', noturno: 'Passo noturno (22h)', log: 'Arquivamento do log (3h)' };
+const ER_GAT_EST = { ligado: 'Ligado', desligado: 'Desligado', desconhecido: 'Desconhecido' };
+/** Gatilhos agendados do projeto (R10): só vem do servidor para o Admin global. */
+function erGatilhosHtml(d) {
+  if (!d.gatilhos) return '';
+  const linhas = d.gatilhos.map(function (g) {
+    const u = g.ultima;
+    return '<tr data-gat="' + esc(g.id) + '"><td>' + esc(ER_GAT_ROT[g.id] || g.id) + '</td><td><span class="pill ' + (g.estado === 'ligado' ? 'verde' : g.estado === 'desligado' ? 'vermelho' : 'neutro') + '">' + esc(ER_GAT_EST[g.estado] || g.estado) + '</span>' + (g.qtd > 1 ? '<br><small class="it-no">' + esc(tpl(tr('{0} gatilhos: duplicado'), [g.qtd])) + '</small>' : '') + '</td>' +
+      '<td class="muted">' + (u && u.ilegivel ? esc(tr('Registro ilegível')) : u ? esc(fmtDt(u.em)) : 'Sem execução registrada') + '</td><td>' + (u && !u.ilegivel ? (u.ok ? 'Sucesso' : 'Falha') + (u.detalhe ? '<br><small class="muted">' + esc(u.detalhe) + '</small>' : '') : '—') + '</td></tr>';
+  }).join('');
+  return '<div id="erGatilhos"><div class="sect">Gatilhos agendados</div>' +
+    (d.gatilhosFalta ? '<p class="it-no" id="erGatAviso" role="alert">Gatilho faltando: o envio agendado está ligado, mas o gatilho do relatório ou do passo noturno sumiu. Clique em "Reinstalar gatilhos".</p>' : '') +
+    (d.gatilhosErro ? '<p class="it-no" id="erGatErro" role="alert">Não foi possível consultar os gatilhos agora.</p>' : '<div class="scroll"><table><thead><tr><th>Rotina</th><th>Situação</th><th>Última execução</th><th>Resultado</th></tr></thead><tbody>' + linhas + '</tbody></table></div>') +
+    (d.podeAgenda ? '<p><button type="button" class="btn' + (d.gatilhosFalta ? ' pri' : '') + '" id="erReinstalar">Reinstalar gatilhos</button></p>' : '') + '</div>';
+}
 function desenharEmailRel() {
   const el = $('#emailRel'); if (!el || !S.er) return;
+  aplicarGatilhosFalta(S.er.gatilhosFalta);
   const d = S.er, opt = function (m, v) { return Object.keys(m).map(function (k) { return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(m[k]) + '</option>'; }).join(''); };
   const linhas = d.linhas.map(function (l) {
     return '<tr data-em="' + esc(l.email) + '"><td>' + esc(l.nome || l.email) + '<br><small class="muted">' + esc(l.email) + (l.perfil ? ' · ' + esc(l.perfil) : '') + '</small>' + (l.elegivel ? '' : '<br><small class="it-no">Sem acesso à Visão Geral ou inativo: não receberá</small>') + '</td>' +
@@ -3615,13 +4180,13 @@ function desenharEmailRel() {
       '<td class="acoes"><button type="button" class="btn sm" data-eagora="' + esc(l.email) + '">' + ic('mail', 14) + 'Enviar agora</button> <button type="button" class="btn sm bad" data-ex="' + esc(l.email) + '">' + ic('trash', 14) + 'Remover</button></td></tr>';
   }).join('') || '<tr><td colspan="6" class="muted">Nenhum destinatário. Adicione quem deve receber o relatório.</td></tr>';
   el.innerHTML = '<div class="card" style="max-width:980px"><div class="hd"><div><b>Relatório por e-mail</b><br><small class="muted">Cada pessoa recebe somente o que o próprio perfil autoriza (um líder vê só o time dele; o Site Leader vê tudo). O e-mail traz as notas, a situação das auditorias, os itens críticos e os principais ofensores.</small></div>' +
-    '<div><button type="button" class="btn' + (d.agendado ? '' : ' pri') + '" id="erAgenda">' + (d.agendado ? 'Desligar envio agendado' : 'Ligar envio agendado') + '</button> <button type="button" class="btn" id="erTodos">' + ic('mail', 14) + 'Enviar agora para todos</button></div></div>' +
+    '<div>' + (d.podeAgenda ? '<button type="button" class="btn' + (d.agendado ? '' : ' pri') + '" id="erAgenda">' + (d.agendado ? 'Desligar envio agendado' : 'Ligar envio agendado') + '</button> ' : '') + '<button type="button" class="btn" id="erTodos">' + ic('mail', 14) + 'Enviar agora para todos</button></div></div>' +
     '<p class="muted" style="margin:6px 0 10px">' + '<span>' + (d.agendado ? 'Envio agendado ligado: todo dia às 22h, cada pessoa recebe conforme a frequência escolhida (diário: o dia de hoje; semanal: segunda-feira, últimos 7 dias até hoje; mensal: dia 1, últimos 30 dias até hoje).' : 'Envio agendado desligado: os relatórios só saem quando você clicar em "Enviar agora".') + '</span>' + (d.cota != null ? ' <span>' + esc(tpl('Cota diária de e-mails restante: {0}.', [d.cota])) + '</span>' : '') + '</p>' +
     '<div class="scroll"><table><thead><tr><th>Destinatário</th><th>Frequência</th><th>Idioma</th><th></th><th>Último envio</th><th></th></tr></thead><tbody>' + linhas + '</tbody></table></div>' +
     '<div class="sect">Adicionar destinatário</div><div class="grid" style="align-items:end"><label>Pessoa<select id="erPessoa"><option value="">Selecione…</option>' + d.candidatos.map(function (c) { return '<option value="' + esc(c.email) + '">' + esc(c.nome + ' · ' + c.perfil) + '</option>'; }).join('') + '</select></label>' +
     '<label>Frequência<select id="erFreq">' + opt(FREQ_TXT, 'Semanal') + '</select></label><label>Idioma<select id="erIdioma">' + opt(IDIOMA_TXT, idiomaAtual()) + '</select></label>' +
     '<div><button type="button" class="btn pri" id="erAdd">' + ic('plus', 14) + 'Adicionar</button></div></div>' +
-    (d.candidatos.length ? '' : '<p class="muted">Todas as pessoas com acesso à Visão Geral já estão na lista.</p>') + '</div>';
+    (d.candidatos.length ? '' : '<p class="muted">Todas as pessoas com acesso à Visão Geral já estão na lista.</p>') + erGatilhosHtml(d) + '</div>';
 }
 function erResumo(r) {
   if (!r.ok) { toast(r.msg || 'Não foi possível enviar.', true); return; }
@@ -3642,7 +4207,9 @@ document.addEventListener('click', async function (e) {
       const r = await erAcao('salvarEmailRel', { email: p, freq: $('#erFreq').value, idioma: $('#erIdioma').value, ativo: true });
       if (r) { S.er = r; desenharEmailRel(); toast('Destinatário adicionado'); }
     } else if (b.id === 'erAgenda') {
-      const r = await erAcao('alternarAgendamentoRel', !S.er.agendado); if (r) { S.er = r; desenharEmailRel(); toast(r.agendado ? 'Envio agendado ligado' : 'Envio agendado desligado'); }
+      const r = await erAcao('alternarAgendamentoRel', !S.er.agendado); if (r) { S.er = r; desenharEmailRel(); if (r.msg) toast(r.msg, true); else toast(r.agendado ? 'Envio agendado ligado' : 'Envio agendado desligado'); }
+    } else if (b.id === 'erReinstalar') {
+      const r = await erAcao('reinstalarGatilhos'); if (r) { S.er = r; desenharEmailRel(); toast(r.criados && r.criados.length ? 'Gatilhos reinstalados' : 'Nenhum gatilho faltava'); }
     } else if (b.id === 'erTodos') { b.textContent = tr('Enviando…'); erResumo(await rpc('enviarRelatorioAgora', '')); }
     else if (b.dataset.eagora) { b.textContent = tr('Enviando…'); erResumo(await rpc('enviarRelatorioAgora', b.dataset.eagora)); }
     else if (b.dataset.ex) { const r = await erAcao('excluirEmailRel', b.dataset.ex); if (r) { S.er = r; desenharEmailRel(); toast('Destinatário removido'); } }
@@ -3891,17 +4458,19 @@ function v8Eventos() {
 }
 /* ---------- regras de auditoria por líder (v9) ---------- */
 const lst = function (a) { return a.join(', '); };
-function regraResumo(r) {
-  const p = [];
-  p.push(r.proprio && r.outros ? tr('Audita o próprio time e outros times') : r.proprio ? tr('Audita só o próprio time') : r.outros ? tr('Audita só outros times') : tr('Não audita ninguém'));
-  if (r.outros) p.push(r.times.length ? tpl(tr('Times de: {0}'), [lst(r.times)]) : tr('Qualquer time'));
-  p.push(r.turnos.length ? tpl(tr('Turnos: {0}'), [lst(r.turnos)]) : tr('Todos os turnos'));
-  p.push(r.cores.length ? tpl(tr('Cores e símbolos: {0}'), [lst(r.cores)]) : tr('Todas as cores e símbolos'));
-  p.push(r.processos.length ? tpl(tr('Processos: {0}'), [lst(r.processos)]) : tr('Todos os processos'));
-  p.push(r.verProprio ? tr('Vê os resultados do próprio time') : tr('Não vê os resultados do próprio time'));
-  p.push(r.verOutros === 'time' ? tr('Vê o histórico dos times que pode auditar') : tr('Vê só as auditorias que fez em outros times'));
-  return p.join('. ') + '.';
+/** As frases do resumo, separadas em "audita" (quem, onde e o quê) e "vê" (relatórios e histórico). */
+function regraPartes(r) {
+  const audita = [], ve = [];
+  audita.push(r.proprio && r.outros ? tr('Audita o próprio time e outros times') : r.proprio ? tr('Audita só o próprio time') : r.outros ? tr('Audita só outros times') : tr('Não audita ninguém'));
+  if (r.outros) audita.push(r.times.length ? tpl(tr('Times de: {0}'), [lst(r.times)]) : tr('Qualquer time'));
+  audita.push(r.turnos.length ? tpl(tr('Turnos: {0}'), [lst(r.turnos)]) : tr('Todos os turnos'));
+  audita.push(r.cores.length ? tpl(tr('Cores e símbolos: {0}'), [lst(r.cores)]) : tr('Todas as cores e símbolos'));
+  audita.push(r.processos.length ? tpl(tr('Processos: {0}'), [lst(r.processos)]) : tr('Todos os processos'));
+  ve.push(r.verProprio ? tr('Vê os resultados do próprio time') : tr('Não vê os resultados do próprio time'));
+  ve.push(r.verOutros === 'todos' ? tr('Vê o histórico de todos os times') : r.verOutros === 'time' ? tr('Vê o histórico dos times que pode auditar') : tr('Vê só as auditorias que fez em outros times'));
+  return { audita: audita, ve: ve };
 }
+function regraResumo(r) { const p = regraPartes(r); return p.audita.concat(p.ve).join('. ') + '.'; }
 const regraCopia = function (r) { return { proprio: r.proprio, outros: r.outros, times: r.times.slice(), turnos: r.turnos.slice(), cores: r.cores.slice(), processos: r.processos.slice(), verProprio: r.verProprio, verOutros: r.verOutros }; };
 let rgSeq = 0;
 async function drawRegras() {
@@ -3933,22 +4502,32 @@ function desenharEditorRegra(l) {
     '<div class="grid"><label class="perm"><input type="checkbox" data-rg="proprio"' + (f.proprio ? ' checked' : '') + '><span><b>' + esc(tr('O próprio time')) + '</b><small>' + esc(tr('Desmarque para evitar conflito de interesse.')) + '</small></span></label>' +
     '<label class="perm"><input type="checkbox" data-rg="outros"' + (f.outros ? ' checked' : '') + '><span><b>' + esc(tr('Outros times')) + '</b></span></label></div>' +
     (f.outros ? '<div class="sect">' + esc(tr('Quais times (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-t', R.times, f.times) : '') +
+    '<div class="sect" id="rgVoTit">' + esc(tr('O que este líder vê nos relatórios')) + '</div>' +
+    '<div class="grid"><label class="perm"><input type="checkbox" data-rg="verProprio"' + (f.verProprio ? ' checked' : '') + '><span><b>' + esc(tr('Resultados do próprio time')) + '</b></span></label></div>' +
+    '<div class="grid" role="radiogroup" aria-labelledby="rgVoTit"><label class="perm"><input type="radio" name="rgvo" data-rg-vo="proprias"' + (f.verOutros === 'proprias' ? ' checked' : '') + '><span><b>' + esc(tr('De outros times: só as auditorias que ele fez')) + '</b></span></label>' +
+    '<label class="perm"><input type="radio" name="rgvo" data-rg-vo="time"' + (f.verOutros === 'time' ? ' checked' : '') + '><span><b>' + esc(tr('De outros times: o histórico dos times que pode auditar')) + '</b></span></label>' +
+    '<label class="perm"><input type="radio" name="rgvo" data-rg-vo="todos"' + (f.verOutros === 'todos' ? ' checked' : '') + '><span><b>' + esc(tr('De outros times: todos os times')) + '</b></span></label></div>' +
+    '<div id="rgVoAv" role="status" data-ult="' + esc(avisoVoHtml(f)) + '">' + avisoVoHtml(f) + '</div>' +
     '<div class="sect">' + esc(tr('Turnos (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-tu', R.turnos, f.turnos) +
     '<div class="sect">' + esc(tr('Cores e símbolos das docas e clusters (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-c', R.cores, f.cores) +
     '<div class="sect">' + esc(tr('Processos (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-p', R.processos, f.processos) +
-    '<div class="sect">' + esc(tr('O que este líder vê nos relatórios')) + '</div>' +
-    '<div class="grid"><label class="perm"><input type="checkbox" data-rg="verProprio"' + (f.verProprio ? ' checked' : '') + '><span><b>' + esc(tr('Resultados do próprio time')) + '</b></span></label></div>' +
-    '<div class="grid"><label class="perm"><input type="radio" name="rgvo" data-rg-vo="proprias"' + (f.verOutros === 'proprias' ? ' checked' : '') + '><span><b>' + esc(tr('De outros times: só as auditorias que ele fez')) + '</b></span></label>' +
-    '<label class="perm"><input type="radio" name="rgvo" data-rg-vo="time"' + (f.verOutros === 'time' ? ' checked' : '') + '><span><b>' + esc(tr('De outros times: o histórico dos times que pode auditar')) + '</b></span></label></div>' +
     '<div id="rgPrev" class="resumo" aria-live="polite"></div><div id="rgAv"></div>' +
     '<div style="margin-top:12px"><button type="button" class="btn pri" id="rgSalvar">' + esc(tr('Salvar regra')) + '</button> <button type="button" class="btn" id="rgCancel">' + esc(tr('Cancelar')) + '</button>' +
     (l.regra.existe ? ' <button type="button" class="btn bad" id="rgPadrao">' + esc(tr('Voltar ao padrão')) + '</button>' : '') + '</div></div>';
   prevRegra();
 }
+/** Aviso de "vê o histórico dos times que pode auditar" sem efeito, quando o líder não audita outros times. */
+function avisoVoHtml(f) { return f.verOutros === 'time' && !f.outros ? aviso(esc(tr('A opção "De outros times: o histórico dos times que pode auditar" não tem efeito, porque este líder não audita outros times.'))) : ''; }
+/** Só reescreve uma região ao vivo quando o conteúdo mudou, para o leitor de tela não repetir o anúncio. */
+function escreverSeMudou(el, html) { if (!el || el.dataset.ult === html) return; el.innerHTML = html; el.dataset.ult = html; }
 function prevRegra() {
   const f = S.rgForm, p = $('#rgPrev'), av = $('#rgAv'); if (!p) return;
-  p.innerHTML = '<b>' + esc(tr('Resumo')) + '</b><p style="margin:4px 0 0">' + esc(regraResumo(f)) + '</p>';
-  av.innerHTML = !f.proprio && !f.outros ? '<div role="alert">' + aviso(esc(tr('Com esta regra o líder não poderá auditar ninguém.'))) + '</div>' : '';
+  const pt = regraPartes(f);
+  escreverSeMudou(p, '<b>' + esc(tr('Resumo')) + '</b>' +
+    '<p style="margin:4px 0 0" data-prev="audita"><b>' + esc(tr('Audita:')) + '</b> ' + esc(pt.audita.join('. ') + '.') + '</p>' +
+    '<p style="margin:4px 0 0" data-prev="ve"><b>' + esc(tr('Vê:')) + '</b> ' + esc(pt.ve.join('. ') + '.') + '</p>');
+  escreverSeMudou($('#rgVoAv'), avisoVoHtml(f));
+  escreverSeMudou(av, !f.proprio && !f.outros ? '<div role="alert">' + aviso(esc(tr('Com esta regra o líder não poderá auditar ninguém.'))) + '</div>' : '');
 }
 function lerRegraForm() {
   const f = S.rgForm, marc = function (a) { return $$('#rgEd [' + a + ']:checked').map(function (i) { return i.getAttribute(a); }); };
@@ -4160,12 +4739,12 @@ function fbItens(x) {
 function fbMotivo(p) {
   if (!p.imediato) return '';
   const nomes = (p.motivos || []).map(function (i) { return (LANG === 'en' ? i.desc_en : LANG === 'es' ? i.desc_es : '') || i.desc; });
-  return '<div class="fb-imed-m"><b>' + esc(tr('Feedback imediato')) + '</b>' + (nomes.length ? '<br>' + esc(tpl(tr('Motivo: {0}'), [nomes.join('; ')])) : '') + '</div>';
+  return '<div class="fb-imed-m"><b>' + esc(tr(p.critico ? 'Crítico' : 'Feedback imediato')) + '</b>' + (nomes.length ? '<br>' + esc(tpl(tr('Motivo: {0}'), [nomes.join('; ')])) : '') + '</div>';
 }
 function fbAuditorias(p) {
   if (!p.auditorias.length) return '';
   const temItens = p.auditorias.some(function (x) { return x.nc || x.conf; });
-  return '<details' + (temItens ? ' open' : '') + '><summary>' + esc(tpl(tr('{0} auditoria(s) abaixo de {1}%'), [p.qtd, p.corte])) + '</summary><ul class="lista-fb">' + p.auditorias.map(function (x) { return '<li>' + esc(fmtD(x.data) + ' · ' + x.proc + ' · ' + pc(x.pct)) + (x.audNome ? '<br><small class="muted">' + esc(tpl(tr('Auditado por {0}'), [x.audNome])) + '</small>' : '') + (x.obs ? '<br><small class="muted fb-obs">' + esc(tpl(tr('Observação: {0}'), [x.obs])) + '</small>' : '') + fbItens(x) + '</li>'; }).join('') + '</ul></details>'; // quem auditou só vem do servidor para quem tem "ver_auditor"
+  return '<details' + (temItens ? ' open' : '') + '><summary>' + esc(tpl(tr('{0} auditoria(s) abaixo de {1}%'), [p.qtd, p.corte])) + '</summary><ul class="lista-fb">' + p.auditorias.map(function (x) { return '<li>' + esc(fmtD(x.data) + (x.hora ? ' ' + x.hora : '') + ' · ' + x.proc + ' · ' + pc(x.pct)) + (x.audNome ? '<br><small class="muted">' + esc(tpl(tr('Auditado por {0}'), [x.audNome])) + '</small>' : '') + (x.obs ? '<br><small class="muted fb-obs">' + esc(tpl(tr('Observação: {0}'), [x.obs])) + '</small>' : '') + fbItens(x) + '</li>'; }).join('') + '</ul></details>'; // quem auditou só vem do servidor para quem tem "ver_auditor"
 }
 function fbTime(p) {
   const mudou = p.timeAtual !== p.timeEpoca || p.turnoAtual !== p.turnoEpoca;

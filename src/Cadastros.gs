@@ -66,8 +66,8 @@ function renomearRef_(aba, coluna, de, para) {
   r.setValues(v);
   return function () { s.getRange(2, coluna, n, 1).setValues(antes); };
 }
-/** Feedback imediato: só quem tem "obrigacoes" (Site Leader e Admin) vê e define a marcação da pergunta. Os outros recebem a pergunta sem ela. */
-function podeImediato_(a) { return tem_(a, 'obrigacoes'); }
+/** v11: a marcação Feedback_Imediato foi unificada no Crítico. Ninguém mais a vê nem a define; o valor da planilha é preservado ao salvar. */
+function podeImediato_(a) { return false; }
 function perguntasVisiveis_(a, linhas) {
   if (podeImediato_(a)) return linhas;
   return linhas.map(function (x) { const o = Object.assign({}, x); delete o.Feedback_Imediato; return o; });
@@ -100,7 +100,7 @@ function salvarCadastro(aba, obj, orig) {
   // feedback imediato: quem não pode definir não muda a marcação (o valor da planilha é mantido, lido dentro da trava)
   const imedOculto = aba === 'Cad_Processos_Perguntas' && !podeImediato_(ag);
   if (imedOculto && obj.Feedback_Imediato !== undefined && String(obj.Feedback_Imediato == null ? '' : obj.Feedback_Imediato).trim() !== String(orig && orig.Feedback_Imediato != null ? orig.Feedback_Imediato : '').trim()) {
-    return { ok: false, erros: { Feedback_Imediato: 'Só o Site Leader ou o Admin define o feedback imediato.' } };
+    return { ok: false, erros: { Feedback_Imediato: 'Esta marcação não é editável.' } };
   }
   return comLock_(function () {
     if (imedOculto) { orig = origComMarcacao_(ag, aba, o._row, orig); o.Feedback_Imediato = o._row && orig && orig.Feedback_Imediato != null ? orig.Feedback_Imediato : ''; }

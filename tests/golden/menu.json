@@ -1,0 +1,71 @@
+{
+  "owner@x.com": {
+    "perfil": "Admin",
+    "rotas": {
+      "matriz": "Operação",
+      "form": "Operação",
+      "minhas": "Operação",
+      "geral": "Análise",
+      "auditorias": "Análise",
+      "auditores": "Análise",
+      "proc": "Análise",
+      "doca": "Análise",
+      "colab": "Análise",
+      "tend": "Análise",
+      "export": "Análise",
+      "programacao": "Administração",
+      "cad": "Administração",
+      "cfg": "Administração",
+      "acessos": "Administração",
+      "log": "Administração"
+    }
+  },
+  "ana@x.com": {
+    "perfil": "Analista",
+    "rotas": {
+      "matriz": "Operação",
+      "form": "Operação",
+      "minhas": "Operação",
+      "geral": "Análise",
+      "auditorias": "Análise",
+      "auditores": "Análise",
+      "proc": "Análise",
+      "doca": "Análise",
+      "colab": "Análise",
+      "tend": "Análise",
+      "export": "Análise",
+      "cad": "Administração",
+      "cfg": "Administração",
+      "acessos": "Administração"
+    }
+  },
+  "sl@x.com": {
+    "perfil": "Site Leader",
+    "rotas": {
+      "matriz": "Operação",
+      "form": "Operação",
+      "minhas": "Operação",
+      "geral": "Análise",
+      "auditorias": "Análise",
+      "auditores": "Análise",
+      "proc": "Análise",
+      "doca": "Análise",
+      "colab": "Análise",
+      "tend": "Análise",
+      "export": "Análise",
+      "programacao": "Administração",
+      "cad": "Administração",
+      "cfg": "Administração",
+      "acessos": "Administração",
+      "log": "Administração"
+    }
+  },
+  "aud1@x.com": {
+    "perfil": "Auditor",
+    "rotas": {
+      "matriz": "Operação",
+      "form": "Operação",
+      "minhas": "Operação"
+    }
+  }
+}

@@ -121,7 +121,7 @@ teste('moverCad desenha antes de o servidor responder e volta atrás se ele recu
 
 console.log('Cliente: menu sem redesenho inútil');
 teste('renderNav só troca o HTML do menu quando ele mudou', () => {
-  eq(/if \(h !== S\.navHtml\) \{ S\.navHtml = h; \$\('#nav'\)\.innerHTML = h; \}/.test(funcao('renderNav')), true);
+  eq(/if \(h !== S\.navHtml\) \{[^}]*S\.navHtml = h; \$\('#nav'\)\.innerHTML = h;[^}]*\}/.test(funcao('renderNav')), true);
 });
 
 resumo();

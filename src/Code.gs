@@ -29,7 +29,7 @@ const SIMBOLOS = ['Triângulo', 'Bolinha', 'Quadrado', 'Losango', 'Estrela', 'Cr
 const ALIAS_SIMBOLO = { circulo: 'Bolinha', bola: 'Bolinha', retangulo: 'Quadrado' };
 const CACHE_SEG = 120;
 const ABAS = {
-  Auditorias_Historico: ['ID_Auditoria', 'Timestamp', 'Processo', 'Doca_Cluster', 'Colaborador', 'Lider', 'Turno', 'Responsavel_Auditoria', 'Pontuacao_Pct', 'Status_Final', 'Observacoes', 'Json_Detalhes_Respostas', 'Auditor_Email', 'Itens_NC', 'Critico_NC', 'Hub'],
+  Auditorias_Historico: ['ID_Auditoria', 'Timestamp', 'Processo', 'Doca_Cluster', 'Colaborador', 'Lider', 'Turno', 'Responsavel_Auditoria', 'Pontuacao_Pct', 'Status_Final', 'Observacoes', 'Json_Detalhes_Respostas', 'Auditor_Email', 'Itens_NC', 'Critico_NC', 'Hub', 'Nota_Importantes_Pct'],
   Auditorias_Rascunho: ['ID_Rascunho', 'Timestamp_Inicio', 'Auditor_Email', 'Processo', 'Doca_Cluster', 'Json_Respostas_Parciais', 'Hub'],
   Auditorias_Colaboradores: ['ID_Auditoria', 'Colaborador', 'Lider', 'Turno', 'Hub'],
   Cad_Usuarios: ['Email_Google', 'Nome', 'Perfil', 'Status_Ativo', 'Hub'],
@@ -37,7 +37,8 @@ const ABAS = {
   Cad_Estrutura: ['Tipo', 'Identificador', 'Cor_Simbolo', 'Lider_Padrao', 'Turno_Padrao', 'Hub'],
   Cad_Pessoas: ['Nome', 'Cargo', 'Turno', 'Status_Ativo', 'Lider', 'Hub'],
   Cad_Processos_Perguntas: ['Processo', 'ID_Subprocesso', 'Descricao_Item', 'Requisito_Critico', 'Subprocesso_EN', 'Subprocesso_ES', 'Descricao_EN', 'Descricao_ES', 'Feedback_Imediato'],
-  Metas: ['ID_Meta', 'Tipo_Alvo', 'Alvo', 'Quantidade', 'Processos', 'Inicio', 'Fim', 'Descricao', 'Criada_Por', 'Criada_Em', 'Ativa', 'Hub'],
+  Metas: ['ID_Meta', 'Tipo_Alvo', 'Alvo', 'Quantidade', 'Processos', 'Inicio', 'Fim', 'Descricao', 'Criada_Por', 'Criada_Em', 'Ativa', 'Hub', 'Frequencia', 'Modo', 'Dias_Semana'],
+  Metas_Ajustes: ['ID_Ajuste', 'ID_Meta', 'Tipo', 'Email', 'De', 'Ate', 'Processos', 'Modo', 'Quantidade', 'Dias_Semana', 'Motivo', 'Criado_Por', 'Criado_Em', 'Hub'],
   Log_Permissoes: ['Timestamp', 'Responsavel', 'Acao', 'Alvo', 'Detalhe'],
   Cad_Solicitacoes: ['ID', 'Email', 'Nome', 'Cargo', 'Data', 'Status', 'Decidido_Por', 'Decidido_Em', 'Perfil_Atribuido', 'Idioma', 'Hub', 'Turno'],
   Configuracoes: ['Parametro', 'Valor'],
@@ -49,24 +50,27 @@ const ABAS = {
   Pessoas_Historico: ['Timestamp', 'Colaborador', 'Evento', 'Lider_Antes', 'Lider_Depois', 'Turno_Antes', 'Turno_Depois', 'Alterado_Por', 'Hub'],
   Metas_Lider: ['ID_Meta', 'Lider_Email', 'Lider_Nome', 'Times', 'Turnos', 'Cores', 'Processos', 'Quantidade', 'Inicio', 'Fim', 'Descricao', 'Criada_Por', 'Criada_Em', 'Status', 'Cancelada_Por', 'Cancelada_Em', 'Visto_Em', 'Aviso_Em', 'Hub'],
   Feedback_Pendencias: ['ID_Pend', 'Chave', 'Colaborador', 'Time_Snap', 'Turno_Snap', 'Janela_Ini', 'Janela_Fim', 'Qtd', 'IDs_Auditorias', 'Nota_Corte', 'Gerada_Em', 'Status', 'Designado_Email', 'Designado_Nome', 'Designado_Por', 'Designado_Em', 'Prazo', 'Visto_Em', 'Aviso_Em', 'Hub'],
-  Feedback_Registros: ['ID_Reg', 'ID_Pend', 'Colaborador', 'Time_Snap', 'Turno_Snap', 'Autor_Email', 'Autor_Nome', 'Designado_Por', 'Designado_Em', 'Texto', 'Registrado_Em', 'Hash_Anterior', 'Hash', 'Hub']
+  Feedback_Registros: ['ID_Reg', 'ID_Pend', 'Colaborador', 'Time_Snap', 'Turno_Snap', 'Autor_Email', 'Autor_Nome', 'Designado_Por', 'Designado_Em', 'Texto', 'Registrado_Em', 'Hash_Anterior', 'Hash', 'Hub'],
+  // v11 (R5): rascunho de processo com janela que passou das 23:59 do dia em que foi aberto (só de acréscimo)
+  Auditorias_Nao_Finalizadas: ['ID_Rascunho', 'Dia', 'Processo', 'Doca_Cluster', 'Auditor_Email', 'Inicio_Rascunho', 'Registrado_Em', 'Origem', 'Hub']
 };
 /** Abas existentes que ganharam colunas ao final na v6.2/v7: o cabeçalho é completado sem tocar nos dados. */
-const COLS_NOVAS = { Cad_Solicitacoes: 1, Cad_Processos_Perguntas: 1, Cad_Usuarios: 1, Cad_Estrutura: 1, Cad_Pessoas: 1, Auditorias_Historico: 1, Auditorias_Rascunho: 1, Auditorias_Colaboradores: 1, Metas: 1 };
+const COLS_NOVAS = { Cad_Solicitacoes: 1, Cad_Processos_Perguntas: 1, Cad_Usuarios: 1, Cad_Estrutura: 1, Cad_Pessoas: 1, Auditorias_Historico: 1, Auditorias_Rascunho: 1, Auditorias_Colaboradores: 1, Metas: 1, Metas_Ajustes: 1, Auditorias_Nao_Finalizadas: 1 };
 const FREQS = ['Diario', 'Semanal', 'Mensal'];
 /** Colunas (1 = primeira) que são sempre TEXTO. Sem isso o Sheets converte "36" em número e "01" em 1 (perde o zero). */
 const TEXTO_COLS = {
   Cad_Usuarios: [1, 2, 3, 4, 5], Cad_Perfis: [1, 2, 3, 4, 5, 6], Cad_Estrutura: [1, 2, 3, 4, 5, 6], Cad_Pessoas: [1, 2, 3, 4, 5, 6], Cad_Processos_Perguntas: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   Auditorias_Historico: [2, 4, 5, 6, 7, 11, 13, 14, 15, 16], Auditorias_Rascunho: [2, 3, 4, 5, 7], Auditorias_Colaboradores: [1, 2, 3, 4, 5],
-  Metas: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12], Log_Permissoes: [1, 2, 3, 4, 5], Cad_Solicitacoes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Cad_Relatorio_Email: [1, 2, 3, 4, 5],
+  Metas: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], Metas_Ajustes: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14], Log_Permissoes: [1, 2, 3, 4, 5], Cad_Solicitacoes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Cad_Relatorio_Email: [1, 2, 3, 4, 5],
   Cad_Hubs: [1, 2, 3, 4], Log_Atividade: [1, 2, 3, 4, 5, 6, 7, 8], Log_Aceites: [1, 2, 3, 4, 5],
   Cad_Regras_Lider: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   Pessoas_Historico: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   Metas_Lider: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
   Feedback_Pendencias: [1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-  Feedback_Registros: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+  Feedback_Registros: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+  Auditorias_Nao_Finalizadas: [1, 2, 3, 4, 5, 6, 7, 8, 9]
 };
-const COLUNAS_NUMERICAS = { Pontuacao_Pct: 1, Valor: 1, Quantidade: 1 };
+const COLUNAS_NUMERICAS = { Pontuacao_Pct: 1, Valor: 1, Quantidade: 1, Nota_Importantes_Pct: 1 };
 const STATUS_TXT = { vermelho: 'Em Inconformidade', observacao: 'Em Observação', verde: 'Completo e em Conformidade' };
 const CADASTROS = ['Cad_Estrutura', 'Cad_Pessoas', 'Cad_Processos_Perguntas'];
 const PERM_CAD = { Cad_Estrutura: 'cad_estrutura', Cad_Pessoas: 'cad_pessoas', Cad_Processos_Perguntas: 'cad_perguntas' };
@@ -107,6 +111,8 @@ const PERMS = [
   { id: 'regras_lider', grupo: 'Acessos', nome: 'Definir quem cada líder pode auditar', desc: 'Para cada líder: se audita o próprio time e outros times, e por turno, cor e símbolo, time e processo. Ninguém edita a própria regra.' },
   { id: 'obrigacoes', grupo: 'Auditorias', nome: 'Programar auditorias e feedbacks dos líderes', desc: 'Definir quais auditorias cada líder deve fazer e até quando, e designar quem dá o feedback obrigatório. Só Site Leader e Admin; cada Site Leader atua no próprio Hub.' },
   { id: 'ver_auditor', grupo: 'Dados', nome: 'Ver quem auditou (feedbacks)', desc: 'Mostra quem fez as auditorias na lista de feedbacks e em Meus feedbacks. Sem esta permissão, quem auditou fica em sigilo. Só o Admin a tem por padrão.' },
+  { id: 'ver_cronologia', grupo: 'Dados', nome: 'Ver horários das respostas (cronologia)', desc: 'Mostra o horário de cada resposta e a duração da auditoria. Sem esta permissão, o servidor não envia os horários.' },
+  { id: 'auditar_fora_janela', grupo: 'Auditorias', nome: 'Auditar fora do horário', desc: 'Permite fazer auditorias fora da janela de horário do processo. Cada uso fica registrado no log.' },
   { id: 'hubs', grupo: 'Sistema', nome: 'Gerir Hubs e carga em massa', desc: 'Cadastrar Hubs, atribuir usuários a Hubs e importar pessoas e docas. Só vale para o Admin global.' }
 ];
 const PERM_IDS = PERMS.map(function (p) { return p.id; });
@@ -120,12 +126,12 @@ const REL_TELA = { geral: 'geral', auditorias: 'auditorias', auditores: 'auditor
 
 function perfisBase_() {
   const todos = { modo: 'todos', processos: [], turnos: [] };
-  const semPerfis = PERM_IDS.filter(function (p) { return p !== 'perfis' && p !== 'autorizar' && p !== 'ver_log' && p !== 'ver_online' && p !== 'hubs' && p !== 'regras_lider' && p !== 'obrigacoes' && p !== 'ver_auditor'; }); // quem auditou: sigiloso por padrão
+  const semPerfis = PERM_IDS.filter(function (p) { return p !== 'perfis' && p !== 'autorizar' && p !== 'ver_log' && p !== 'ver_online' && p !== 'hubs' && p !== 'regras_lider' && p !== 'obrigacoes' && p !== 'ver_auditor' && p !== 'ver_cronologia' && p !== 'auditar_fora_janela'; }); // quem auditou: sigiloso por padrão
   const telasSem = TELA_IDS.filter(function (t) { return t !== 'autorizar' && t !== 'log' && t !== 'programacao'; });
   return {
     'Admin': { nome: 'Admin', desc: 'Acesso total. Perfil protegido: não pode ser editado nem excluído.', perms: PERM_IDS.slice(), telas: TELA_IDS.slice(), escopo: todos, sistema: true },
     'Analista': { nome: 'Analista', desc: 'Acesso total, exceto criar e editar perfis.', perms: semPerfis.slice(), telas: telasSem.slice(), escopo: todos, sistema: true },
-    'Site Leader': { nome: 'Site Leader', desc: 'Acesso total do seu Hub, exceto criar e editar perfis.', perms: semPerfis.concat(['autorizar', 'ver_log', 'ver_online', 'regras_lider', 'obrigacoes']), telas: telasSem.concat(['autorizar', 'log', 'programacao']), escopo: todos, sistema: true },
+    'Site Leader': { nome: 'Site Leader', desc: 'Acesso total do seu Hub, exceto criar e editar perfis.', perms: semPerfis.concat(['autorizar', 'ver_log', 'ver_online', 'regras_lider', 'obrigacoes', 'ver_cronologia']), telas: telasSem.concat(['autorizar', 'log', 'programacao']), escopo: todos, sistema: true },
     'Auditor': { nome: 'Auditor', desc: 'Realiza auditorias, vê a Matriz e as próprias metas.', perms: ['auditar'], telas: ['matriz', 'form', 'minhas'], escopo: todos, sistema: true }
   };
 }
@@ -227,7 +233,12 @@ function garantirAba_(n) {
 function formatarTexto_(s, nome) {
   (TEXTO_COLS[nome] || []).forEach(function (c) { if (c <= s.getMaxColumns()) s.getRange(2, c, Math.max(s.getMaxRows() - 1, 1), 1).setNumberFormat('@'); });
 }
-/** Garante as colunas novas (Auditor_Email e Itens_NC) no histórico de planilhas criadas em versões antigas. */
+/**
+ * Garante as colunas novas (Auditor_Email e Itens_NC) no histórico de planilhas criadas em versões antigas.
+ * Só preenche células de cabeçalho VAZIAS com o nome esperado. Célula preenchida com outro nome não é renomeada: a gravação é recusada
+ * (lança MSG_HIST_ESTRUTURA) e a divergência vai ao log no máximo uma vez por hora, para o administrador conferir a aba.
+ */
+const MSG_HIST_ESTRUTURA = 'A estrutura da aba Auditorias_Historico está diferente do esperado. Peça ao administrador para rodar o diagnóstico.';
 function prepararHist_() {
   // o cabeçalho quase nunca muda: conferido uma vez a cada 6 h (por versão do esquema), não a cada auditoria salva
   const cache = CacheService.getScriptCache(), chave = 'histcab:' + hash_(ABAS.Auditorias_Historico.join('|'));
@@ -235,9 +246,15 @@ function prepararHist_() {
   if (cache.get(chave)) { const s0 = aba_('Auditorias_Historico'); if (s0.getLastRow() >= 1 && s0.getMaxColumns() >= ABAS.Auditorias_Historico.length) return s0; }
   const s = garantirAba_('Auditorias_Historico'), n = ABAS.Auditorias_Historico.length;
   if (s.getMaxColumns() < n) s.insertColumnsAfter(s.getMaxColumns(), n - s.getMaxColumns());
-  const h = s.getRange(1, 1, 1, n).getValues()[0];
+  const h = s.getRange(1, 1, 1, n).getValues()[0], diverge = [];
   let mudou = false;
-  ABAS.Auditorias_Historico.forEach(function (c, i) { if (h[i] !== c) { h[i] = c; mudou = true; } });
+  ABAS.Auditorias_Historico.forEach(function (c, i) {
+    if (h[i] === '' || h[i] === null || h[i] === undefined) { h[i] = c; mudou = true; } else if (String(h[i]) !== c) diverge.push('coluna ' + (i + 1) + ': esperado "' + c + '", achado "' + String(h[i]).slice(0, 40) + '"');
+  });
+  if (diverge.length) {
+    logPortao_('Estrutura da aba divergente', 'Auditorias_Historico', ('Aba Auditorias_Historico, ' + diverge.join('; ')).slice(0, 450));
+    throw new Error(MSG_HIST_ESTRUTURA);
+  }
   if (mudou) s.getRange(1, 1, 1, n).setValues([h]).setFontWeight('bold').setBackground('#EE4D2D').setFontColor('#FFFFFF');
   try { cache.put(chave, '1', 21600); } catch (e) { /* sem cache: confere de novo na próxima gravação */ }
   return s;
@@ -691,6 +708,7 @@ function bootstrapCore_(forcar) {
     pendentes: tem_(a, 'autorizar') ? pendentes_().length : 0,
     metasNovas: a.telas.indexOf('minhas') > -1 ? contarMetasNovas_(a) : 0,
     fb: resumoFbSeguro_(a),
+    janelas: janelasDoUsuario_(procs), tz: Session.getScriptTimeZone(),
     db: { Cad_Estrutura: lerAba_('Cad_Estrutura'), Cad_Pessoas: pessoasDoFormulario_(a), Cad_Processos_Perguntas: perguntasVisiveis_(a, lerAba_('Cad_Processos_Perguntas')) }
   };
   if (a.telas.indexOf('auditores') > -1 || temRel) {

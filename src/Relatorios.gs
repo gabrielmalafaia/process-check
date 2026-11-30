@@ -28,6 +28,7 @@ function lerHist_(de, ate, comNC) {
   const em = nc >= 13 ? s.getRange(r0, 13, span, 1).getValues() : null;
   const ncv = comNC && nc >= 14 ? s.getRange(r0, 14, span, 1).getValues() : null;
   const crv = comNC && nc >= 15 ? s.getRange(r0, 15, span, 1).getValues() : null;
+  const piv = comNC && nc >= 17 ? s.getRange(r0, 17, span, 1).getValues() : null; // v11: nota só dos itens Importantes
   const isolar = hubsAtivos_(), hub = hubAtual_(), hbv = isolar && nc >= HUB_ABAS.Auditorias_Historico ? s.getRange(r0, HUB_ABAS.Auditorias_Historico, span, 1).getValues() : null;
   const out = [];
   for (let i = 0; i < span; i++) {
@@ -39,6 +40,7 @@ function lerHist_(de, ate, comNC) {
       pct: pct, status: String(x[9]), obs: String(x[10]), email: em ? String(em[i][0]).trim().toLowerCase() : '',
       ncs: comNC ? (ncv && String(ncv[i][0]) !== '' ? String(ncv[i][0]).split('|') : null) : [],
       // item crítico reprovado: 'S'/'N' gravado pela v7; vazio = auditoria antiga (lida do JSON abaixo)
+      pi: piv && String(piv[i][0]).trim() !== '' && isFinite(Number(piv[i][0])) ? Number(piv[i][0]) : null,
       crit: comNC ? (crv && (String(crv[i][0]) === 'S' || String(crv[i][0]) === 'N') ? String(crv[i][0]) === 'S' : (x[8] === 100 || Number(x[8]) >= 100 ? false : null)) : false
     });
   }
@@ -57,6 +59,18 @@ function lerHist_(de, ate, comNC) {
   }
   return out;
 }
+/**
+ * v11 (bloco H): durante UM lote de e-mails o histórico lido fica em memória, por Hub e período (HIST_LOTE_ = {}; null fora do lote).
+ * Só auditorias_ usa; quem recebe a lista trabalha sobre cópias das linhas, então o recorte de um destinatário não altera o que o próximo recebe.
+ */
+var HIST_LOTE_ = null;
+function cacheLote_(chave, fn) {
+  if (!HIST_LOTE_) return fn();
+  if (!Object.prototype.hasOwnProperty.call(HIST_LOTE_, chave)) HIST_LOTE_[chave] = fn();
+  return HIST_LOTE_[chave];
+}
+function lerHistLote_(de, ate, comNC) { return cacheLote_('h|' + hubsAtivos_() + '|' + hubAtual_() + '|' + de + '|' + ate + '|' + (comNC ? 1 : 0), function () { return lerHist_(de, ate, comNC); }); }
+function lerColabsLote_(de, ate) { return cacheLote_('c|' + de + '|' + ate, function () { return lerColabs_(de, ate); }); }
 function lerColabs_(de, ate) {
   const s = aba_('Auditorias_Colaboradores'), n = s.getLastRow() - 1, m = {};
   if (n < 1) return m;
@@ -105,24 +119,31 @@ function filtros_(f) {
  * Nenhum relatório lê o histórico por outro caminho.
  */
 function auditorias_(a, f, comNC) {
-  const cfg = config_(), esc = a.escopo, colabs = lerColabs_(f.de, f.ate);
+  const cfg = config_(), esc = a.escopo, colabs = lerColabsLote_(f.de, f.ate);
   const users = usuariosVisiveis_(a, lerAba_('Cad_Usuarios')), nomeDoFiltro = f.auditor ? semAcento_((users.find(function (u) { return String(u.Email_Google).trim().toLowerCase() === f.auditor; }) || {}).Nome) : '';
   const meuNome = semAcento_(a.nome), soTime = esc.modo === 'time', regraV = soTime ? regraVisao_(a) : null;
-  return lerHist_(f.de, f.ate, comNC).map(function (r) {
-    r.colabs = colabs[r.id] || (r.colab ? [{ n: r.colab, l: r.lider, t: r.turno }] : []);
+  // homônimo: outro usuário ativo (do mesmo Hub, pois users já vem filtrado) com o mesmo nome normalizado; calculado uma vez para toda a lista
+  const homonimo = soTime && users.some(function (u) { return usuarioAtivo_(u) && emailDe_(u.Email_Google) !== a.email && semAcento_(u.Nome) === meuNome; });
+  return lerHistLote_(f.de, f.ate, comNC).filter(function (r0) { // escopo barato (processo, turno, próprias) antes de copiar: só o que o perfil enxerga é copiado
+    if (esc.processos.length && esc.processos.indexOf(r0.proc) < 0) return false;
+    if (esc.turnos.length && esc.turnos.indexOf(r0.turno) < 0) return false;
+    if (esc.modo === 'proprias' && !(r0.email ? r0.email === a.email : semAcento_(r0.resp) === meuNome)) return false;
+    return true;
+  }).map(function (r0) {
+    const r = Object.assign({}, r0); // cópia: o que é recortado abaixo não volta para a leitura guardada
+    if (r0.ncs) r.ncs = r0.ncs.slice();
+    r.colabs = (colabs[r.id] || (r.colab ? [{ n: r.colab, l: r.lider, t: r.turno }] : [])).slice();
     const ls = r.colabs.map(function (c) { return c.l; }).concat(String(r.lider).split(';').map(function (x) { return x.trim(); })).filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
     r.lids = ls;
     // escopo "time": o líder só enxerga o que a regra dele permite (time próprio, auditorias que ele fez em outros times e, se liberado, o histórico dos times que ele audita); o resto é recortado aqui, antes de qualquer relatório
     if (soTime) {
-      const v = visaoLider_(a, regraV, r, ls);
-      r.colabs = v.colabs; r.colab = v.colabs.map(function (c) { return c.n; }).join('; '); r.lids = v.lids; r.lider = v.lids.join('; '); r.oculta = !v.lids.length;
+      const v = visaoLider_(a, regraV, r, ls, homonimo);
+      r.colabs = v.colabs; r.colab = v.colabs.map(function (c) { return c.n; }).join('; '); r.lids = v.lids; r.lider = v.lids.join('; ');
+      r.oculta = !v.colabs.length && !v.lids.length; // some só quando não sobra nem colaborador nem líder visível (auditoria sem líder cadastrado continua aparecendo)
     }
     r.faixa = faixa_(r.pct, cfg);
     return r;
   }).filter(function (r) {
-    if (esc.processos.length && esc.processos.indexOf(r.proc) < 0) return false;
-    if (esc.turnos.length && esc.turnos.indexOf(r.turno) < 0) return false;
-    if (esc.modo === 'proprias' && !(r.email ? r.email === a.email : semAcento_(r.resp) === meuNome)) return false;
     if (soTime && r.oculta) return false;
     if (f.processo && r.proc !== f.processo) return false;
     if (f.doca && r.doca !== f.doca) return false;
@@ -301,6 +322,15 @@ function traducoesItens_(proc) {
   });
   return m;
 }
+const RE_TS_ITEM_ = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+/** Horário válido de um item do JSON de detalhes (yyyy-MM-dd HH:mm:ss) ou ''. */
+function tItem_(d) { return d && typeof d.t === 'string' && RE_TS_ITEM_.test(d.t) ? d.t : ''; }
+/** Cronologia de uma lista de itens ({ t }): menor e maior horário e duração em segundos (null com menos de dois horários). Usada pela tela e pelo e-mail. */
+function cronologiaItens_(itens) {
+  const ts = (itens || []).map(tItem_).filter(Boolean).sort();
+  const ms = ts.map(function (t) { return d_(t).getTime(); });
+  return { ini: ts[0] || '', fim: ts[ts.length - 1] || '', duracaoSeg: ms.length < 2 ? null : Math.round((Math.max.apply(null, ms) - Math.min.apply(null, ms)) / 1000) };
+}
 function itensAuditoria_(a, f, id) {
   if (!/^AUD-\d{14}-\d{3,5}$/.test(id)) throw new Error('Auditoria inválida.');
   const dia = id.substr(4, 4) + '-' + id.substr(8, 2) + '-' + id.substr(10, 2), g = Object.assign({}, f, { de: addDias_(dia, -1), ate: addDias_(dia, 1), processo: '', doca: '', turno: '', lider: '', colaborador: '', auditor: '', faixa: '' });
@@ -310,12 +340,23 @@ function itensAuditoria_(a, f, id) {
   let linha = -1;
   for (let i = n - 1; i >= 0; i--) if (String(ids[i][0]) === id) { linha = i + 2; break; }
   let det = [];
-  try { det = JSON.parse(s.getRange(linha, 12, 1, 1).getValues()[0][0]); } catch (e) { det = []; }
-  const trad = traducoesItens_(r.proc);
-  return { id: id, proc: r.proc, doca: r.doca, colab: tem_(a, 'ver_nomes') ? r.colab : '', lider: r.lider, turno: r.turno, resp: r.resp, pct: r.pct, faixa: r.faixa, obs: r.obs, ts: r.ts, itens: det.map(function (d) { const t = trad[d.id + '|' + d.desc] || {}; return { id: d.id, desc: d.desc, critico: !!d.critico, ok: d.ok, id_en: (trad[d.id] || {}).en || '', id_es: (trad[d.id] || {}).es || '', desc_en: t.en || '', desc_es: t.es || '' }; }) };
+  try { det = JSON.parse(s.getRange(linha, 12, 1, 1).getValues()[0][0]); } catch (e) { det = []; falhaLog_('detalhes ilegíveis da auditoria ' + id, e); }
+  if (!Array.isArray(det)) det = [];
+  const trad = traducoesItens_(r.proc), crono = tem_(a, 'ver_cronologia');
+  const out = { id: id, proc: r.proc, doca: r.doca, colab: tem_(a, 'ver_nomes') ? r.colab : '', lider: r.lider, turno: r.turno, resp: r.resp, pct: r.pct, faixa: r.faixa, obs: r.obs, ts: r.ts, itens: det.map(function (d) {
+    const t = trad[d.id + '|' + d.desc] || {}, it = { id: d.id, desc: d.desc, critico: !!d.critico, ok: d.ok, id_en: (trad[d.id] || {}).en || '', id_es: (trad[d.id] || {}).es || '', desc_en: t.en || '', desc_es: t.es || '' };
+    if (crono) it.t = tItem_(d);
+    return it;
+  }) };
+  // v11 (R3): horários e duração só para quem tem ver_cronologia; sem a permissão nada disso sai do servidor
+  if (crono) {
+    out.cronologia = true;
+    out.duracaoSeg = cronologiaItens_(out.itens).duracaoSeg;
+  }
+  return out;
 }
 function relAuditores_(a, f, cfg) {
-  const rows = auditorias_(a, f, false), hoje = hoje_(), pf = perfis_();
+  const rows = auditorias_(a, f, false), hoje = hoje_(), pf = perfis_(), nfPor = naoFinPorAuditor_(a, f);
   const users = usuariosVisiveis_(a, lerAba_('Cad_Usuarios')).filter(function (u) { return usuarioAtivo_(u) && pf[u.Perfil] && pf[u.Perfil].perms.indexOf('auditar') > -1; });
   const semanas = Math.max((difDias_(f.de, f.ate) + 1) / 7, 1 / 7);
   const por = agrupar_(rows, function (r) { return r.email || 'nome:' + semAcento_(r.resp); });
@@ -324,13 +365,16 @@ function relAuditores_(a, f, cfg) {
     const st = stat_(mine, cfg), dias = {}, procs = {};
     mine.forEach(function (r) { dias[r.ts.slice(0, 10)] = 1; procs[r.proc] = (procs[r.proc] || 0) + 1; });
     const ult = mine.map(function (r) { return r.ts; }).sort().pop() || '';
-    return { email: em, nome: u.Nome, perfil: u.Perfil, n: st.n, media: st.media, v: st.v, o: st.o, r: st.r, porSemana: round1_(st.n / semanas), diasAtivos: Object.keys(dias).length, ultima: ult, procs: procs };
+    return { email: em, nome: u.Nome, perfil: u.Perfil, n: st.n, media: st.media, v: st.v, o: st.o, r: st.r, porSemana: round1_(st.n / semanas), diasAtivos: Object.keys(dias).length, ultima: ult, procs: procs, naoFin: nfPor[em] || 0 };
   }).sort(function (x, y) { return y.n - x.n || x.nome.localeCompare(y.nome, 'pt-BR'); });
   linhas.forEach(function (l, i) { l.rank = i + 1; });
   const b = baldes_(f), idx = {}, serie = b.chaves.map(function () { return 0; });
   b.chaves.forEach(function (k, i) { idx[k] = i; });
   rows.forEach(function (r) { if (idx[b.de(r)] !== undefined) serie[idx[b.de(r)]]++; });
   const out = { linhas: linhas, total: rows.length, serie: { modo: b.modo, cols: b.chaves, v: serie }, metas: metasProgresso_(a, hoje, users), podeMetas: tem_(a, 'metas'), limitado: a.escopo.modo !== 'todos' || a.escopo.processos.length > 0 || a.escopo.turnos.length > 0 };
+  out.totalNaoFin = linhas.reduce(function (s, l) { return s + l.naoFin; }, 0);
+  out.podeAjustes = podeAjustes_(a); // v11 (bloco F): dispensas e exceções por pessoa, só Site Leader e Admin
+  if (out.podeAjustes) out.ajustes = listaAjustes_();
   out.users = users.map(function (u) { return { email: String(u.Email_Google).trim().toLowerCase(), nome: u.Nome, perfil: u.Perfil }; });
   return out;
 }

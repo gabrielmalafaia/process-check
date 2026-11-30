@@ -80,9 +80,9 @@ function icones(raiz) {
 /* ---------- constantes de exibição ---------- */
 const TIT = { matriz: 'Matriz de Processos', form: 'Formulário de Auditoria', minhas: 'Minhas metas', feedbacks: 'Meus feedbacks', programacao: 'Programação', geral: 'Visão Geral', auditorias: 'Auditorias realizadas', auditores: 'Auditores e metas', proc: 'Por processo', doca: 'Por doca e cluster', colab: 'Por colaborador e equipe', tend: 'Tendência', export: 'Exportar', cad: 'Cadastros', cfg: 'Configurações', acessos: 'Acessos', autorizar: 'Autorizações', log: 'Log de atividade' };
 const NAV = [
-  { sec: 'Operação', itens: [{ id: 'matriz', ic: 'layout-grid' }, { id: 'form', ic: 'clipboard-check' }, { id: 'minhas', ic: 'target' }, { id: 'feedbacks', ic: 'pencil' }] },
-  { sec: 'Análise', itens: [{ id: 'rel', ic: 'bar-chart', t: 'Relatórios', kids: ['geral', 'auditorias', 'auditores', 'proc', 'doca', 'colab', 'tend', 'export'] }] },
-  { sec: 'Administração', itens: [{ id: 'programacao', ic: 'calendar' }, { id: 'cad', ic: 'database' }, { id: 'cfg', ic: 'settings' }, { id: 'acessos', ic: 'shield' }, { id: 'autorizar', ic: 'user-check' }, { id: 'log', ic: 'list' }] }
+  { id: 'op', sec: 'Operação', itens: [{ id: 'matriz', ic: 'layout-grid' }, { id: 'form', ic: 'clipboard-check' }, { id: 'minhas', ic: 'target' }, { id: 'feedbacks', ic: 'pencil' }] },
+  { id: 'an', sec: 'Análise', itens: [{ id: 'rel', ic: 'bar-chart', t: 'Relatórios', kids: ['geral', 'auditorias', 'auditores', 'proc', 'doca', 'colab', 'tend', 'export'] }] },
+  { id: 'ad', sec: 'Administração', itens: [{ id: 'programacao', ic: 'calendar' }, { id: 'cad', ic: 'database' }, { id: 'cfg', ic: 'settings' }, { id: 'acessos', ic: 'shield' }, { id: 'autorizar', ic: 'user-check' }, { id: 'log', ic: 'list' }] }
 ];
 const NAV_ITENS = NAV.reduce(function (a, s) { return a.concat(s.itens); }, []);
 const KID_IC = { geral: 'layout-dashboard', auditorias: 'list', auditores: 'users', proc: 'layers', doca: 'package', colab: 'user', tend: 'trending-up', export: 'download' };
@@ -90,8 +90,12 @@ const REL = ['geral', 'auditorias', 'auditores', 'proc', 'doca', 'colab', 'tend'
 const TXT_FAIXA = { vermelho: 'Em Inconformidade', observacao: 'Em Observação', verde: 'Completo e em Conformidade' };
 const TXT_FAIXA_C = { vermelho: 'Inconforme', observacao: 'Em observação', verde: 'Conforme' };
 const COR = { verde: '#1E9E5A', observacao: '#F2B100', vermelho: '#D93025' };
-const TXT_META = { no_ritmo: 'No ritmo', em_risco: 'Em risco', atingida: 'Atingida', nao_atingida: 'Não atingida', futura: 'Não iniciada', inativa: 'Inativa', cancelada: 'Cancelada' };
+const TXT_META = { no_ritmo: 'No ritmo', em_risco: 'Em risco', atingida: 'Atingida', nao_atingida: 'Não atingida', futura: 'Não iniciada', inativa: 'Inativa', cancelada: 'Cancelada',
+  // v11 (bloco F): status do dia da meta de rotina
+  pendente: 'Pendente', positivo: 'Cumprida', negativo: 'Não cumprida', dispensado: 'Dispensado', fora: 'Fora da vigência', futuro: 'Futuro' };
 const LEIT = ['bootstrap', 'getMatriz', 'relatorio', 'minhasMetas', 'minhasMetasLider', 'listarMetasLider', 'listarFeedbacks', 'meusFeedbacks', 'contarFeedbacks', 'listarAcessos'];
+/** v11 (bloco F): chamadas de apoio sem indicador de espera e cuja falha não aparece em toast (o aviso só some). */
+const RPC_MUDO = ['avisoRotina'];
 const pode = function (p) { return !!S.u && S.u.perms.indexOf(p) > -1; };
 const tela = function (t) { return !!S.u && S.u.telas.indexOf(t) > -1; };
 /** Faixa da nota: abaixo do corte = vermelho; do corte até a média = observação (amarelo); média ou mais = verde. */
@@ -142,12 +146,12 @@ function esperaFim() {
   if (!ESPERA.n) { clearTimeout(ESPERA.t); document.body.classList.remove('espera'); }
 }
 function rpc(fn) {
-  const a = Array.prototype.slice.call(arguments, 1);
-  esperaIni();
+  const a = Array.prototype.slice.call(arguments, 1), mudo = RPC_MUDO.indexOf(fn) > -1;
+  if (!mudo) esperaIni();
   return new Promise(function (ok, er) {
     const r = google.script.run
-      .withSuccessHandler(function (x) { esperaFim(); if (LEIT.indexOf(fn) > -1) marcar(); ok(x); })
-      .withFailureHandler(function (e) { esperaFim(); toast((e && e.message) || String(e), true); if (fn !== 'bootstrap' && /^Leia e aceite o aviso/.test((e && e.message) || '')) reavisar(); er(e); });
+      .withSuccessHandler(function (x) { if (!mudo) esperaFim(); if (LEIT.indexOf(fn) > -1) marcar(); ok(x); })
+      .withFailureHandler(function (e) { if (!mudo) esperaFim(); if (!mudo) toast((e && e.message) || String(e), true); if (fn !== 'bootstrap' && /^Leia e aceite o aviso/.test((e && e.message) || '')) reavisar(); er(e); });
     r[fn].apply(r, a);
   });
 }
@@ -257,32 +261,97 @@ function chipEst(proc, id) {
 /* ---------- carga, menu e navegação ---------- */
 function aplicarBase(b) {
   S.cfg = b.config; S.procs = b.processos; S.tipos = b.tipos; S.db = b.db; S.visual = b.visual || { cores: [], simbolos: [] };
-  S.turnos = b.turnos || S.turnos; S.auditores = b.auditores || []; S.pend = b.pendentes || 0; S.metasNovas = b.metasNovas || 0; aplicarFb(b.fb, b.user);
+  S.turnos = b.turnos || S.turnos; S.auditores = b.auditores || []; S.pend = b.pendentes || 0; S.metasNovas = b.metasNovas || 0; S.janelas = b.janelas || {}; S.tz = b.tz || ''; aplicarFb(b.fb, b.user);
   if (!S.mp || S.procs.indexOf(S.mp) < 0) S.mp = S.procs[0] || '';
 }
 /** O item "Autorizações" só aparece sozinho quando a pessoa não tem a tela Acessos (nela, vira uma aba). */
 const autorizarSolo = function () { return tela('autorizar') && !tela('acessos'); };
+/** Selo de uma rota no menu: { tot: tem selo, n: número ou '!', rot: modelo do nome acessível }. */
+function navSelo(id) {
+  const al = (id === 'acessos' || id === 'autorizar') && pode('autorizar') && S.pend > 0, nm = id === 'minhas' && S.metasNovas > 0, fb = S.fb || {}, nf = id === 'feedbacks' && fb.fbMeus > 0, np = id === 'programacao' && pode('obrigacoes') && ((fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0)) > 0, ng = id === 'cfg' && pode('email_rel') && !!S.gatilhosFalta;
+  return {
+    tot: al || nm || nf || np || ng,
+    n: nm ? S.metasNovas : nf ? fb.fbMeus : np ? (fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0) : ng ? '!' : S.pend,
+    rot: nm ? '{0}: {1} nova(s)' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : ng ? '{0}: gatilho agendado faltando' : '{0}: {1} pendente(s)'
+  };
+}
+/** Seções recolhidas do menu lembradas no navegador ({ idDaSeção: true }); sem localStorage o menu segue funcionando só na memória. */
+const NAV_CHAVE = 'pcNavFechadas';
+function navFechadas() {
+  if (S.navFech) return S.navFech;
+  let o = {};
+  try { const v = JSON.parse(localStorage.getItem(NAV_CHAVE) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) o = v; } catch (e) { o = {}; }
+  S.navFech = o; return o;
+}
+function navGuardar(o) {
+  S.navFech = o;
+  try { localStorage.setItem(NAV_CHAVE, JSON.stringify(o)); } catch (e) { /* sem armazenamento: vale só nesta sessão */ }
+}
+/** Id da seção do menu a que a rota pertence ('' se nenhuma). */
+function navSecaoDe(v) {
+  const s = NAV.find(function (x) { return x.itens.some(function (it) { return it.id === v || (it.kids && it.kids.indexOf(v) > -1); }); });
+  return s ? s.id : '';
+}
+/** Cópia das seções recolhidas com a seção `id` aberta ou recolhida. */
+function navCom(id, recolhida) {
+  const o = Object.assign({}, navFechadas());
+  if (recolhida) o[id] = true; else Reflect.deleteProperty(o, id);
+  return o;
+}
+/** Recolhe ou expande a seção; a seção da rota atual fica sempre aberta. */
+function navAlternar(id) {
+  if (id === navSecaoDe(S.v)) return;
+  navGuardar(navCom(id, !navFechadas()[id])); renderNav();
+}
+/** Ao ir para uma rota, a seção dela abre (e a escolha fica gravada). */
+function navAbrirDe(v) {
+  const id = navSecaoDe(v);
+  if (id && navFechadas()[id]) navGuardar(navCom(id, false));
+}
+/** Cabeçalho recolhível da seção; recolhida, mostra a soma dos selos (ou '!') e o total no nome acessível. */
+function navCabecalho(sec, aberto, ids, atual) {
+  let soma = 0, gat = false;
+  ids.forEach(function (id) { const x = navSelo(id); if (!x.tot) return; if (x.n === '!') gat = true; else soma += Number(x.n) || 0; });
+  const mostra = !aberto && (soma > 0 || gat), nome = tr(sec.sec), n = soma > 0 ? soma : '!';
+  const rot = soma > 0 && gat ? '{0}, {1} item(ns) que precisam de atenção e gatilho agendado faltando' : soma > 1 ? '{0}, {1} itens que precisam de atenção' : soma === 1 ? '{0}, {1} item que precisa de atenção' : '{0}, gatilho agendado faltando';
+  return '<div class="nsec"><button type="button" class="nsec-h' + (mostra ? ' alerta' : '') + '" data-s="' + sec.id + '" aria-expanded="' + aberto + '" aria-controls="nsl-' + sec.id + '"' + (atual ? ' aria-disabled="true"' : '') + (mostra ? ' aria-label="' + esc(tpl(tr(rot), [nome, soma])) + '"' : '') + '>' +
+    '<span class="t" id="nsh-' + sec.id + '">' + esc(tr(sec.sec)) + '</span>' + (mostra ? '<span class="badge-n">' + esc(String(n)) + '</span>' : '') + ic('chevron-down', 16, 'chev') + '</button></div>';
+}
+/** Seletor do botão do menu que tem o foco ('' se o foco está fora do menu), para devolvê-lo depois de redesenhar. */
+function navFocoAtual() {
+  const a = document.activeElement, nav = $('#nav');
+  if (!a || !nav || !nav.contains(a) || !a.dataset) return '';
+  const k = ['s', 'v', 'g'].find(function (c) { return a.dataset[c] != null; });
+  return k ? '[data-' + k + '="' + String(a.dataset[k]).replace(/"/g, '') + '"]' : '';
+}
+function navRestaurarFoco(sel) {
+  const el = sel ? $('#nav ' + sel) : null;
+  if (el) el.focus();
+}
 function renderNav() {
   const btn = function (id, t, cls) {
-    const al = (id === 'acessos' || id === 'autorizar') && pode('autorizar') && S.pend > 0, nm = id === 'minhas' && S.metasNovas > 0, fb = S.fb || {}, nf = id === 'feedbacks' && fb.fbMeus > 0, np = id === 'programacao' && pode('obrigacoes') && ((fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0)) > 0;
-    const n = nm ? S.metasNovas : nf ? fb.fbMeus : np ? (fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0) : S.pend, tot = al || nm || nf || np, rot = nm ? '{0}: {1} nova(s)' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : '{0}: {1} pendente(s)';
-    return '<button type="button" data-v="' + id + '" class="' + (cls || '') + (tot ? ' alerta' : '') + '"' + (S.v === id ? ' aria-current="page"' : '') + (tot ? ' aria-label="' + esc(tpl(tr(rot), [t, n])) + '"' : '') + '>' + ic(KID_IC[id] || (NAV_ITENS.find(function (x) { return x.id === id; }) || {}).ic, 18) + '<span class="t">' + esc(t) + '</span>' + (tot ? '<span class="badge-n">' + n + '</span>' : '') + '</button>';
+    const x = navSelo(id), n = x.n, tot = x.tot, rot = x.rot;
+    return '<button type="button" data-v="' + id + '" title="' + esc(t) + '" class="' + (cls || '') + (tot ? ' alerta' : '') + '"' + (S.v === id ? ' aria-current="page"' : '') + (tot ? ' aria-label="' + esc(tpl(tr(rot), [t, n])) + '"' : '') + '>' + ic(KID_IC[id] || (NAV_ITENS.find(function (x) { return x.id === id; }) || {}).ic, 18) + '<span class="t">' + esc(t) + '</span>' + (tot ? '<span class="badge-n">' + esc(String(n)) + '</span>' : '') + '</button>';
   };
   let h = '';
+  const atual = navSecaoDe(S.v), fech = navFechadas();
   NAV.forEach(function (sec) {
     let sh = '';
+    const ids = [];
     sec.itens.forEach(function (it) {
       if (it.kids) {
         const kids = it.kids.filter(tela); if (!kids.length) return;
         const aberto = S.gopen || kids.indexOf(S.v) > -1;
         sh += '<button type="button" class="grp" data-g="' + it.id + '" aria-expanded="' + aberto + '">' + ic(it.ic, 18) + '<span class="t">' + esc(it.t) + '</span>' + ic('chevron-down', 16, 'chev') + '</button>' +
-          '<div class="kids' + (aberto ? '' : ' hidden') + '">' + kids.map(function (k) { return btn(k, TIT[k]); }).join('') + '</div>';
-      } else if (it.id === 'autorizar' ? autorizarSolo() : tela(it.id)) sh += btn(it.id, TIT[it.id]);
+          '<div class="kids' + (aberto ? '' : ' hidden') + '">' + kids.map(function (k) { ids.push(k); return btn(k, TIT[k]); }).join('') + '</div>';
+      } else if (it.id === 'autorizar' ? autorizarSolo() : tela(it.id)) { ids.push(it.id); sh += btn(it.id, TIT[it.id]); }
     });
-    if (sh) h += '<div class="nsec">' + esc(sec.sec) + '</div>' + sh;
+    if (!sh) return;
+    const aberto = !fech[sec.id] || sec.id === atual;
+    h += navCabecalho(sec, aberto, ids, sec.id === atual) + '<div class="nsl" id="nsl-' + sec.id + '" role="group" aria-labelledby="nsh-' + sec.id + '"' + (aberto ? '' : ' hidden') + '>' + sh + '</div>';
   });
   // o pulso chama isto a cada poucos minutos: sem mudança, o menu não é recriado (mantém foco e hover, sem trabalho de layout)
-  if (h !== S.navHtml) { S.navHtml = h; $('#nav').innerHTML = h; }
+  if (h !== S.navHtml) { const foco = navFocoAtual(); S.navHtml = h; $('#nav').innerHTML = h; navRestaurarFoco(foco); }
   $$('#nav button[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S.v || (b.dataset.v === 'acessos' && S.v === 'acessos')); });
 }
 const LOAD = {
@@ -300,6 +369,7 @@ function nav(v) {
   $('#btnPrint').classList.toggle('hidden', REL.indexOf(v) < 0 || v === 'export');
   $('#titulo').textContent = TIT[v];
   $('#side').classList.remove('open');
+  navAbrirDe(v);
   renderNav();
   if (REL.indexOf(v) > -1) loadRel(v); else LOAD[v]();
 }

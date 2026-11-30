@@ -175,6 +175,8 @@ DICT.push(
   ['Seu perfil não pode auditar este processo.', 'Your profile cannot audit this process.', 'Su perfil no puede auditar este proceso.'],
   ['Rascunho inválido.', 'Invalid draft.', 'Borrador inválido.'],
   ['Rascunho grande demais.', 'Draft too large.', 'Borrador demasiado grande.'],
+  ['Limite de {0} rascunhos abertos atingido. Finalize ou descarte algum antes de criar outro.', 'Limit of {0} open drafts reached. Finish or discard one before creating another.', 'Límite de {0} borradores abiertos alcanzado. Finalice o descarte alguno antes de crear otro.'],
+  ['A estrutura da aba Auditorias_Historico está diferente do esperado. Peça ao administrador para rodar o diagnóstico.', 'The structure of the Auditorias_Historico tab is different from expected. Ask the administrator to run the diagnostic.', 'La estructura de la pestaña Auditorias_Historico es diferente de lo esperado. Pida al administrador que ejecute el diagnóstico.'],
   ['Arquivo inválido.', 'Invalid file.', 'Archivo inválido.'],
   ['Aba inválida.', 'Invalid tab.', 'Pestaña inválida.'],
   ['Processo inválido.', 'Invalid process.', 'Proceso inválido.'],

@@ -24,7 +24,10 @@ T('e-mail agendado: falhas do gatilho diário ficam registradas no log', () => {
   A.mailFalhaPara = 'ana@x.com'; A.emails.length = 0;
   const r = A.call('enviarRelatoriosAgendados'); A.mailFalhaPara = '';
   eq(r.falhas.map(x => x.email + ':' + x.motivo), ['ana@x.com:erro']);
-  const l = log().filter(x => x.Acao === 'Agendamento com falhas'); eq(l.length, 1); ok(/ana@x\.com/.test(l[0].Detalhe), l[0].Detalhe);
+  // o detalhe fica no log de permissões, não na resposta
+  ok(log().some(x => x.Acao === 'Relatório por e-mail não enviado' && x.Alvo === 'ana@x.com' && /Endereço recusado/.test(x.Detalhe || '')), 'detalhe da falha fora do log');
+  // v11 (revisão do bloco G, item 4): o evento de Sistema vai só ao Log_Atividade, não ao Log_Permissoes
+  const l = A.call('lerBruto_', 'Log_Atividade').filter(x => x.Acao === 'Agendamento com falhas'); eq(l.length, 1); ok(/ana@x\.com/.test(l[0].Detalhe), l[0].Detalhe);
 });
 T('exportação: lote com offset maior que 0, sem o primeiro lote, também fica registrado (uma vez)', () => {
   A.as('sl@x.com'); const n = () => log().filter(x => /Exporta/.test(x.Acao)).length, n0 = n();

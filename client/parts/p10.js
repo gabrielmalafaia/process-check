@@ -24,12 +24,12 @@ function fbItens(x) {
 function fbMotivo(p) {
   if (!p.imediato) return '';
   const nomes = (p.motivos || []).map(function (i) { return (LANG === 'en' ? i.desc_en : LANG === 'es' ? i.desc_es : '') || i.desc; });
-  return '<div class="fb-imed-m"><b>' + esc(tr('Feedback imediato')) + '</b>' + (nomes.length ? '<br>' + esc(tpl(tr('Motivo: {0}'), [nomes.join('; ')])) : '') + '</div>';
+  return '<div class="fb-imed-m"><b>' + esc(tr(p.critico ? 'Crítico' : 'Feedback imediato')) + '</b>' + (nomes.length ? '<br>' + esc(tpl(tr('Motivo: {0}'), [nomes.join('; ')])) : '') + '</div>';
 }
 function fbAuditorias(p) {
   if (!p.auditorias.length) return '';
   const temItens = p.auditorias.some(function (x) { return x.nc || x.conf; });
-  return '<details' + (temItens ? ' open' : '') + '><summary>' + esc(tpl(tr('{0} auditoria(s) abaixo de {1}%'), [p.qtd, p.corte])) + '</summary><ul class="lista-fb">' + p.auditorias.map(function (x) { return '<li>' + esc(fmtD(x.data) + ' · ' + x.proc + ' · ' + pc(x.pct)) + (x.audNome ? '<br><small class="muted">' + esc(tpl(tr('Auditado por {0}'), [x.audNome])) + '</small>' : '') + (x.obs ? '<br><small class="muted fb-obs">' + esc(tpl(tr('Observação: {0}'), [x.obs])) + '</small>' : '') + fbItens(x) + '</li>'; }).join('') + '</ul></details>'; // quem auditou só vem do servidor para quem tem "ver_auditor"
+  return '<details' + (temItens ? ' open' : '') + '><summary>' + esc(tpl(tr('{0} auditoria(s) abaixo de {1}%'), [p.qtd, p.corte])) + '</summary><ul class="lista-fb">' + p.auditorias.map(function (x) { return '<li>' + esc(fmtD(x.data) + (x.hora ? ' ' + x.hora : '') + ' · ' + x.proc + ' · ' + pc(x.pct)) + (x.audNome ? '<br><small class="muted">' + esc(tpl(tr('Auditado por {0}'), [x.audNome])) + '</small>' : '') + (x.obs ? '<br><small class="muted fb-obs">' + esc(tpl(tr('Observação: {0}'), [x.obs])) + '</small>' : '') + fbItens(x) + '</li>'; }).join('') + '</ul></details>'; // quem auditou só vem do servidor para quem tem "ver_auditor"
 }
 function fbTime(p) {
   const mudou = p.timeAtual !== p.timeEpoca || p.turnoAtual !== p.turnoEpoca;

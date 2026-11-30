@@ -72,12 +72,18 @@ function aplicarMetasNovas(n) {
   S.metasNovas = n; renderNav();
   if (S.v === 'minhas' && !S.busy && $('#modal').classList.contains('hidden')) loadMinhas(); // quem já está na tela vê a meta nova na hora
 }
+/** Gatilho agendado faltando (R10): selo no menu da rota cfg, só para quem gere o relatório por e-mail. */
+function aplicarGatilhosFalta(v) {
+  if (typeof v !== 'boolean' || !pode('email_rel') || v === !!S.gatilhosFalta) return;
+  S.gatilhosFalta = v; renderNav();
+}
 /** Resposta do pulso: cada selo que veio é aplicado; o que não veio (sem permissão ou erro no servidor) mantém o último valor. */
 function aplicarPulso(r) {
   if (!r || !S.u || !Array.isArray(S.u.telas)) return; // boot que falhou deixa S.u sem telas: nada a aplicar
   aplicarPend(r.pend);
   aplicarMetasNovas(r.metasNovas);
   if (r.fb) aplicarFbSonda(r.fb);
+  aplicarGatilhosFalta(r.gatilhosFalta);
   if (typeof r.online === 'number') { const n = $('#onlineN'); if (n) n.textContent = r.online; }
 }
 
@@ -309,6 +315,7 @@ function iniciarApp(b) {
   $('#nav').addEventListener('click', function (e) {
     const g = e.target.closest('button[data-g]');
     if (g) { S.gopen = !(g.getAttribute('aria-expanded') === 'true'); renderNav(); return; }
+    const hs = e.target.closest('button[data-s]'); if (hs) { navAlternar(hs.dataset.s); return; }
     const v = e.target.closest('button[data-v]'); if (v) { if (v.dataset.v === S.v) S.det = null; nav(v.dataset.v); }
   });
   document.addEventListener('click', function (e) { const a = e.target.closest && e.target.closest('[data-vai]'); if (a) { e.preventDefault(); nav(a.dataset.vai); } });

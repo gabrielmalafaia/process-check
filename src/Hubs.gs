@@ -8,7 +8,7 @@
    ============================================================ */
 
 /** Abas com dados por Hub e a coluna (1 = primeira) onde o Hub é gravado. */
-const HUB_ABAS = { Auditorias_Historico: 16, Auditorias_Rascunho: 7, Auditorias_Colaboradores: 5, Cad_Estrutura: 6, Cad_Pessoas: 6, Metas: 12, Pessoas_Historico: 9, Metas_Lider: 19, Feedback_Pendencias: 20, Feedback_Registros: 14 };
+const HUB_ABAS = { Auditorias_Historico: 16, Auditorias_Rascunho: 7, Auditorias_Colaboradores: 5, Cad_Estrutura: 6, Cad_Pessoas: 6, Metas: 12, Pessoas_Historico: 9, Metas_Lider: 19, Feedback_Pendencias: 20, Feedback_Registros: 14, Metas_Ajustes: 14, Auditorias_Nao_Finalizadas: 9 };
 const HUB_GLOBAL = '*';
 /** Clusters padrão para todos os Hubs (catálogo global A a X). A=Laranja/Bolinha, F e I=Azul/Triângulo etc., conforme definido pelo dono. */
 const CLUSTERS_PADRAO = {
@@ -49,13 +49,26 @@ function hubFiltra_(n, rows) {
     return rh === h || (n === 'Cad_Estrutura' && r.Tipo === 'Cluster' && rh === HUB_GLOBAL);
   }).map(semHub_);
 }
-/** Grava o Hub do acesso nas linhas novas das abas por Hub. Cluster é do catálogo global. */
+/**
+ * Grava o Hub do acesso nas linhas novas das abas por Hub. Cluster é do catálogo global.
+ * Linha do tamanho antigo (termina antes do Hub): o Hub vai no fim. Linha mais larga (v11: colunas depois do Hub):
+ * o Hub vai na própria coluna quando ela vem vazia (null, undefined ou ''). Decidido linha a linha.
+ * Um Hub já preenchido é mantido, como antes da v11: só código do servidor o preenche (pendências por Hub, restaurações,
+ * aprovação de cadastro); o navegador nunca envia o Hub.
+ */
 function hubCarimba_(aba, linhas) {
   const hc = HUB_ABAS[aba];
-  if (!hc || !linhas.length || linhas[0].length !== hc - 1) return linhas;
+  if (!hc || !linhas.length) return linhas;
+  const precisa = function (l) { return l.length === hc - 1 || (l.length >= hc && (l[hc - 1] === null || l[hc - 1] === undefined || l[hc - 1] === '')); };
+  if (!linhas.some(precisa)) return linhas;
   const h = hubAtual_();
   if (hubsAtivos_() && !h) throw new Error('Nenhum Hub ativo para gravar. Cadastre ou ative um Hub.'); // nunca grava linha sem Hub (ficaria invisível)
-  return linhas.map(function (l) { return l.concat([aba === 'Cad_Estrutura' && l[0] === 'Cluster' ? HUB_GLOBAL : h]); });
+  return linhas.map(function (l) {
+    if (!precisa(l)) return l;
+    const v = aba === 'Cad_Estrutura' && l[0] === 'Cluster' ? HUB_GLOBAL : h;
+    if (l.length === hc - 1) return l.concat([v]);
+    const n = l.slice(); n[hc - 1] = v; return n;
+  });
 }
 function hubAtivoHub_(h) { return String(h.Ativo) !== 'Não' && String(h.ID_Hub || '').trim() !== ''; }
 function hubOut_(h) { return { id: String(h.ID_Hub), nome: String(h.Nome), operacao: String(h.Operacao), ativo: hubAtivoHub_(h) }; }

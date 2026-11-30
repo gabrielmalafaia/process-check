@@ -326,6 +326,28 @@ function diagnostico() {
   manutencao_();
   const r = { abas: {}, perfis: Object.keys(perfis_()), usuarios: lerDireto_('Cad_Usuarios').length };
   Object.keys(ABAS).forEach(function (n) { const s = SpreadsheetApp.getActive().getSheetByName(n); r.abas[n] = s ? s.getLastRow() - 1 : 'ausente'; });
+  r.hubColunas = hubColunasDiag_();
   Logger.log(JSON.stringify(r));
   return r;
+}
+/**
+ * Diagnóstico do Hub (somente leitura): para cada aba de HUB_ABAS que existe, a coluna esperada, a posição achada do cabeçalho 'Hub' (0 = não há)
+ * e quantas linhas com dados têm a célula do Hub vazia. Lê só a linha 1 e as colunas A e esperada.
+ */
+function hubColunasDiag_() {
+  const ss = SpreadsheetApp.getActive();
+  return Object.keys(HUB_ABAS).filter(function (n) { return !!ss.getSheetByName(n); }).map(function (n) {
+    const s = ss.getSheetByName(n), esperada = HUB_ABAS[n], o = { aba: n, esperada: esperada, achada: 0, ok: false, semHub: 0 };
+    try {
+      const lc = s.getLastColumn(), lr = s.getLastRow();
+      const cab = lc > 0 ? s.getRange(1, 1, 1, lc).getValues()[0] : [];
+      for (let i = 0; i < cab.length; i++) if (String(cab[i]).trim() === 'Hub') { o.achada = i + 1; break; }
+      o.ok = o.achada === esperada;
+      if (lr > 1) {
+        const a = s.getRange(2, 1, lr - 1, 1).getValues(), h = s.getRange(2, esperada, lr - 1, 1).getValues();
+        for (let j = 0; j < a.length; j++) if (String(a[j][0]).trim() !== '' && String(h[j][0]).trim() === '') o.semHub++;
+      }
+    } catch (e) { o.ok = false; o.semHub = -1; o.erro = String(e && e.message || e).slice(0, 160); }
+    return o;
+  });
 }

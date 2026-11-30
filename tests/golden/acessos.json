@@ -1,0 +1,68 @@
+{
+ "Admin": {
+  "email": "owner@x.com",
+  "abas": [
+   "autorizar",
+   "usuarios",
+   "perfis",
+   "regras",
+   "log",
+   "seg"
+  ],
+  "abrir": [
+   "listarAcessos",
+   "listarSolicitacoes"
+  ],
+  "chamadas": {
+   "autorizar": [],
+   "usuarios": [],
+   "perfis": [],
+   "regras": [
+    "listarRegrasLider"
+   ],
+   "log": [],
+   "seg": []
+  }
+ },
+ "Analista": {
+  "email": "ana@x.com",
+  "abas": [
+   "usuarios",
+   "log"
+  ],
+  "abrir": [
+   "listarAcessos"
+  ],
+  "chamadas": {
+   "usuarios": [],
+   "log": []
+  }
+ },
+ "Site Leader": {
+  "email": "sl@x.com",
+  "abas": [
+   "autorizar",
+   "usuarios",
+   "regras",
+   "log"
+  ],
+  "abrir": [
+   "listarAcessos",
+   "listarSolicitacoes"
+  ],
+  "chamadas": {
+   "autorizar": [],
+   "usuarios": [],
+   "regras": [
+    "listarRegrasLider"
+   ],
+   "log": []
+  }
+ },
+ "Auditor": {
+  "email": "aud1@x.com",
+  "abas": [],
+  "abrir": [],
+  "chamadas": {}
+ }
+}

@@ -4,6 +4,8 @@ const { criarAmbiente, teste, eq, resumo } = require('./harness');
 function base(op) {
   const env = criarAmbiente(op);
   env.linhas('Cad_Usuarios', [['admin@x.com', 'Admin', 'Admin', 'Sim', ''], ['aud@x.com', 'Auditora', 'Auditor', 'Sim', '']]);
+  // o rascunho só aceita doca cadastrada (lote 21)
+  env.linhas('Cad_Estrutura', [['Doca', '01', 'Azul/Triângulo', '', ''], ['Doca', '1', 'Verde/Bolinha', '', '']]);
   return env;
 }
 const zerar = (s) => Object.keys(s.stats).forEach((k) => { s.stats[k] = 0; });
@@ -73,6 +75,7 @@ teste('com Hubs ligados, o rascunho de outro Hub com a mesma chave não é tocad
   const env = criarAmbiente({ props: { HUBS_ATIVO: 'Sim' } });
   env.linhas('Cad_Hubs', [['H1', 'Hub 1', 'Op', 'Sim'], ['H2', 'Hub 2', 'Op', 'Sim']]);
   env.linhas('Cad_Usuarios', [['admin@x.com', 'Admin', 'Admin', 'Sim', '*']]);
+  env.linhas('Cad_Estrutura', [env.linha('Cad_Estrutura', { Tipo: 'Doca', Identificador: '01', Cor_Simbolo: 'Azul/Triângulo', Hub: 'H1' })]);
   env.props.set('hubAtivo:admin@x.com', 'H1');
   env.linhas('Auditorias_Rascunho', [env.linha('Auditorias_Rascunho', { ID_Rascunho: 'RH2', Timestamp_Inicio: env.run('agora_()'), Auditor_Email: 'admin@x.com', Processo: 'Recebimento', Doca_Cluster: '01', Json_Respostas_Parciais: '{"h":2}', Hub: 'H2' })]);
   env.ctx.__p = { processo: 'Recebimento', chave: '01', estado: { h: 1 } };

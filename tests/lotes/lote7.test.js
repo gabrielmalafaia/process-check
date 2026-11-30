@@ -96,7 +96,7 @@ teste('formulário antigo (sem id nas respostas) continua funcionando', () => {
 });
 teste('o cliente manda o id do item junto com a resposta', () => {
   const cli = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'JS_Client.html'), 'utf8');
-  eq(/return \{ k: i\._row, id: i\.ID_Subprocesso,/.test(cli), true);
+  eq(/\{ k: i\._row, id: i\.ID_Subprocesso,/.test(cli), true);
 });
 
 console.log('M11: vencimento da Matriz sem um dia a mais');

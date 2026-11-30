@@ -57,7 +57,7 @@ T('lote: um colaborador fora da regra derruba a auditoria inteira e nada é grav
   const r = exp('carlosa@x.com', ['Ana Souza', 'Carla Dias']); eq(r.ok, false); eq(nHist(), n);
 });
 T('falha fechada: regra ilegível, repetida ou com valor desconhecido nega tudo', () => {
-  [{ p: 'talvez' }, { vo: 'todos' }, { tu: 'T9' }, { pr: 'Inexistente' }, { c: 'Azul' }, { o: '' }].forEach(o => {
+  [{ p: 'talvez' }, { vo: 'tudo' }, { tu: 'T9' }, { pr: 'Inexistente' }, { c: 'Azul' }, { o: '' }].forEach(o => {
     regra('carlosa@x.com', o); const r = exp('carlosa@x.com', ['Ana Souza']); eq(r.ok, false, JSON.stringify(o)); ok(/inválida/.test(r.erros.colaborador), JSON.stringify(o));
   });
   regra('carlosa@x.com', {}); A.ctx.anexar_('Cad_Regras_Lider', ['carlosa@x.com', 'Sim', 'Sim', '', '', '', '', 'Sim', 'proprias', 'x', '']); eq(exp('carlosa@x.com', ['Ana Souza']).ok, false, 'linha repetida');
@@ -116,8 +116,8 @@ T('visão: padrão = só o time próprio; auditoria feita pelo líder em outro t
   let v = vis('carlosa@x.com'); ok(v.includes(feita.id) && v.includes(propria.id), 'vê o que fez e o próprio time'); ok(!v.includes(dora.id), 'não vê o histórico do time da Dora (verOutros=proprias)');
   regra('carlosa@x.com', { o: 'Sim', vo: 'time' }); v = vis('carlosa@x.com'); ok(v.includes(dora.id), 'verOutros=time: vê o histórico dos times que audita');
   regra('carlosa@x.com', { o: 'Sim', vo: 'time', t: 'Outro Lider' }); v = vis('carlosa@x.com'); ok(!v.includes(dora.id), 'só dos times que a regra deixa auditar');
-  regra('carlosa@x.com', { o: 'Sim', vp: 'Não' }); v = vis('carlosa@x.com'); ok(!v.includes(propria.id) && v.includes(feita.id), 'ver o próprio time desligado');
-  regra('carlosa@x.com', { o: 'Sim', vp: 'Talvez', vo: 'time' }); v = vis('carlosa@x.com'); ok(v.includes(feita.id) && !v.includes(propria.id) && !v.includes(dora.id), 'regra inválida nunca amplia a visão (desde a v10.5: só o que o líder auditou)');
+  regra('carlosa@x.com', { o: 'Sim', vp: 'Não' }); v = vis('carlosa@x.com'); ok(v.includes(propria.id) && v.includes(feita.id), 'ver o próprio time desligado: o que ele mesmo auditou continua aparecendo (v11)');
+  regra('carlosa@x.com', { o: 'Sim', vp: 'Talvez', vo: 'time' }); v = vis('carlosa@x.com'); ok(v.includes(feita.id) && v.includes(propria.id) && !v.includes(dora.id), 'regra inválida nunca amplia a visão (só o que o líder mesmo auditou, inclusive no próprio time desde a v11)');
 });
 T('visão: dados em cache não passam de um líder com outra regra para outro (mesmo filtro)', () => {
   A.as('owner@x.com'); regra('carlosa@x.com', { o: 'Sim', vo: 'time' }); A.run('limparCache_()');
@@ -173,7 +173,7 @@ T('edição: ninguém edita a própria regra; não edita quem não é líder nem
 });
 T('edição: valores inválidos são recusados e nada é gravado', () => {
   A.as('sl@x.com'); limpa('carlosa@x.com'); const n = A.sheets.Cad_Regras_Lider.d.length;
-  [{ turnos: ['T9'] }, { processos: ['Inexistente'] }, { cores: ['Azul'] }, { times: ['Fulano Qualquer'] }, { times: ['a|b'] }, { turnos: 'T1' }, { turnos: ['T1', 'T1'] }, { verOutros: 'todos' }, { proprio: 'Sim' }, { times: Array(101).fill('x') }, { turnos: [''] }]
+  [{ turnos: ['T9'] }, { processos: ['Inexistente'] }, { cores: ['Azul'] }, { times: ['Fulano Qualquer'] }, { times: ['a|b'] }, { turnos: 'T1' }, { turnos: ['T1', 'T1'] }, { verOutros: 'tudo' }, { proprio: 'Sim' }, { times: Array(101).fill('x') }, { turnos: [''] }]
     .forEach(o => { const r = A.call('salvarRegraLider', Object.assign({}, base, o)); eq(r.ok, false, JSON.stringify(o).slice(0, 60)); });
   eq(A.sheets.Cad_Regras_Lider.d.length, n);
 });

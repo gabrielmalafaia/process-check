@@ -36,6 +36,7 @@ function planilhaFalsa(nome, dados) {
     getDataRange: () => { stats.getDataRange++; return faixa(1, 1, linhas.length, largura()); },
     getRangeList: (a1s) => { stats.getRangeList++; return { setNumberFormat: () => { stats.setNumberFormat++; } }; },
     deleteRow: (r) => { linhas.splice(r - 1, 1); },
+    deleteRows: (r, n) => { linhas.splice(r - 1, n); },
     insertRowsAfter: () => {},
     insertRowBefore: (r) => { linhas.splice(r - 1, 0, []); },
     appendRow: (l) => { linhas.push(l.slice()); },

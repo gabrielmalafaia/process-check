@@ -19,7 +19,19 @@ function criarSheet(nome) {
     while (S.d.length < r) S.d.push([]);
     S.d[r - 1][c - 1] = v;
   };
-  S.getName = () => nome;
+  S.getName = () => S.nome;
+  // cópia fiel da aba (valores e formatos) para a planilha de destino; o nome inicial é 'Cópia de <aba>', como no Google Sheets
+  S.reg = null;
+  S.copyTo = (dest) => {
+    const c = criarSheet('Cópia de ' + S.nome);
+    c.d = S.d.map((l) => l.slice()); c.fmt = Object.assign({}, S.fmt); c.maxR = S.maxR; c.maxC = S.maxC;
+    c.reg = S.reg; if (c.reg) c.reg[c.nome] = c;
+    return c;
+  };
+  S.setName = (n) => {
+    if (S.reg) { if (S.reg[n] && S.reg[n] !== S) throw new Error('Já existe uma planilha chamada ' + n); delete S.reg[S.nome]; S.reg[n] = S; }
+    S.nome = n; return S;
+  };
   S.getLastRow = () => { let l = 0; S.d.forEach((row, i) => { if (row.some(x => x !== '' && x !== undefined)) l = i + 1; }); return l; };
   S.getLastColumn = () => { let l = 0; S.d.forEach(row => row.forEach((x, j) => { if (x !== '' && x !== undefined && j + 1 > l) l = j + 1; })); return l; };
   S.getMaxRows = () => S.maxR; S.getMaxColumns = () => S.maxC;
@@ -37,6 +49,7 @@ function criarSheet(nome) {
       getValue: () => get(r, c),
       setValue: (v) => { set(r, c, conv(v, r, c)); return R; },
       setNumberFormat: (f) => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) S.fmt[(r + i) + ',' + (c + j)] = f; return R; },
+      setNumberFormats: (fs) => { if (fs.length !== nr || fs[0].length !== nc) throw new Error('Dimensões não conferem'); fs.forEach((row, i) => row.forEach((f, j) => { S.fmt[(r + i) + ',' + (c + j)] = f; })); return R; },
       setFontWeight: () => R, setBackground: () => R, setFontColor: () => R
     };
     return R;
@@ -62,8 +75,9 @@ function criarAmbiente(codePath) {
   const A = { email: 'owner@x.com', efetivo: 'owner@x.com', sheets: {}, cache: new Map(), emails: [], mailFalha: false, compart: { acc: 'PRIVATE', editors: [], viewers: [] } };
   const ss = {
     getSheetByName: n => A.sheets[n] || null,
-    insertSheet: n => (A.sheets[n] = criarSheet(n)),
+    insertSheet: n => { const s = (A.sheets[n] = criarSheet(n)); s.reg = A.sheets; return s; },
     getId: () => 'ID',
+    getSheets: () => Object.keys(A.sheets).map(n => A.sheets[n]),
     getOwner: () => ({ getEmail: () => 'owner@x.com' }),
     getEditors: () => A.compart.editors.map(e => ({ getEmail: () => e })),
     getViewers: () => A.compart.viewers.map(e => ({ getEmail: () => e }))

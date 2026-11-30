@@ -20,6 +20,7 @@ function pulsoCore_() {
   conta('pend', tem_(a, 'autorizar'), function () { return pendentes_().length; });
   conta('metasNovas', a.telas.indexOf('minhas') > -1, function () { return contarMetasNovas_(a); });
   conta('online', tem_(a, 'ver_online'), function () { return onlineVisiveis_(a).length; });
+  conta('gatilhosFalta', tem_(a, 'email_rel') && !(a.hubOn && !a.hubGlobal), seloGatilhos_);
   return r;
 }
 function listarOnline() {

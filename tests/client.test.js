@@ -365,7 +365,7 @@ const TELAS_ADM = TELAS_ALL.concat('autorizar');
   /* ===== 6. acessos ===== */
   await TA('Acessos: Admin vê Usuários, Perfis, Histórico e Segurança; Analista não vê Perfis/Segurança', async () => {
     const t = await abrir(A, 'owner@x.com'); await t.nav('acessos');
-    eq(t.$$('#v-acessos .tabs button').map(b => b.textContent.replace(/\d+$/, '')), ['Autorizações', 'Usuários', 'Perfis', 'Regras de auditoria', 'Histórico de alterações', 'Segurança']);
+    eq(t.$$('#v-acessos .tabs button').map(b => b.textContent.replace(/\d+$/, '')), ['Autorizações', 'Usuários', 'Perfis de acesso', 'Segurança', 'Regras de auditoria', 'Histórico de alterações']);
     const a = await abrir(A, 'ana@x.com'); await a.nav('acessos');
     eq(a.$$('#v-acessos .tabs button').map(b => b.textContent), ['Usuários', 'Histórico de alterações']);
   });

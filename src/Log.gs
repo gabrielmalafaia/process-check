@@ -105,11 +105,16 @@ function arquivarLogCore_() {
       s.deleteRows(2, k);
       rel.movidos = k;
     }
+    // v11 (R5): antes da limpeza antiga, registra os rascunhos vencidos pela janela de horário (se o passo noturno não rodou, não somem sem registro)
+    try { encerrarRascunhosNoturno_(); } catch (e) { falhaLog_('rascunhos não finalizados no arquivamento', e); }
     // rascunhos vencidos nunca eram apagados e a Matriz lê a aba inteira
     try {
       const rs = aba_('Auditorias_Rascunho'), lim = Date.now() - (RASCUNHO_DIAS + 1) * 864e5;
       lerBruto_('Auditorias_Rascunho').filter(function (x) { return d_(x.Timestamp_Inicio).getTime() < lim; }).map(function (x) { return x._row; }).sort(function (p, q) { return q - p; }).forEach(function (r) { rs.deleteRow(r); });
-    } catch (e) { /* a limpeza de rascunhos não pode atrapalhar o arquivamento */ }
+    } catch (e) { // a limpeza de rascunhos não pode atrapalhar o arquivamento, mas a falha não fica muda
+      falhaLog_('limpeza de rascunhos vencidos', e);
+      if (!rel.erro) rel.erro = 'Falha ao limpar rascunhos: ' + String(e && e.message || e).slice(0, 160);
+    }
     // retenção prometida no aviso de transparência: o arquivo guarda no máximo LOG_ANO_DIAS dias
     try {
       const arq2 = arquivoLog_(), d2 = arq2.getSheetByName('Log_Atividade');
@@ -118,7 +123,7 @@ function arquivarLogCore_() {
         let velhos = 0; while (velhos < t2.length && t2[velhos][0] !== '' && tsStr_(t2[velhos][0]) < corteAno) velhos++;
         if (velhos > 0) { d2.deleteRows(2, velhos); rel.apagadosArquivo = velhos; }
       }
-    } catch (e) { if (!rel.erro) rel.erro = 'Não foi possível limpar o arquivo antigo: ' + String(e.message).slice(0, 160); }
+    } catch (e) { falhaLog_('limpeza do arquivo antigo do log', e); if (!rel.erro) rel.erro = 'Não foi possível limpar o arquivo antigo: ' + String(e.message).slice(0, 160); }
     return rel;
   });
 }
@@ -126,15 +131,21 @@ function arquivarLog() {
   // só o dono ou o gatilho diário (sem identidade): impede que qualquer conta do domínio dispare a rotina pelo navegador
   const ativo = (Session.getActiveUser().getEmail() || '').trim().toLowerCase(), dono = (Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
   if (ativo && ativo !== dono) throw new Error('Acesso negado.');
-  const rel = arquivarLogCore_();
-  if (rel.erro) { try { registrar_({ nome: 'Sistema', email: 'sistema' }, 'Falha ao arquivar o log', 'Log_Atividade', rel.erro); } catch (e) { /* segue */ } }
+  let rel;
+  try { rel = arquivarLogCore_(); } catch (e) {
+    gravarUltExec_('ULT_EXEC_LOG', false, 'Erro: ' + String(e && e.message || e));
+    logSistema_('Falha ao arquivar o log', 'Log_Atividade', String(e && e.message || e));
+    throw e;
+  }
+  if (rel.erro) logSistema_('Falha ao arquivar o log', 'Log_Atividade', rel.erro);
+  gravarUltExec_('ULT_EXEC_LOG', !rel.erro, rel.erro || 'Movidos: ' + rel.movidos + '; apagados do arquivo: ' + rel.apagadosArquivo);
   return rel;
 }
 /** Roda no editor (Admin): instala o gatilho diário que arquiva o log e pede a autorização do Google uma única vez. */
 function agendarArquivoLog() {
   manutencao_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'arquivarLog') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('arquivarLog').timeBased().everyDays(1).atHour(3).create();
+  ScriptApp.newTrigger('arquivarLog').timeBased().everyDays(1).atHour(HORA_ARQUIVO_LOG).create();
   arquivoLog_();
   return 'Gatilho diário do arquivo do log instalado.';
 }

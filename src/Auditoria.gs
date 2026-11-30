@@ -5,7 +5,8 @@
    porque as constantes de topo deste arquivo são literais.)
    ============================================================ */
 /* ---------- rascunhos ---------- */
-function rascunhoValido_(r) { return d_(r.Timestamp_Inicio).getTime() >= Date.now() - RASCUNHO_DIAS * 864e5; }
+// v11 (R5): com Processo na linha, o rascunho de processo com janela também vence às 23:59 do dia em que foi aberto
+function rascunhoValido_(r) { return d_(r.Timestamp_Inicio).getTime() >= Date.now() - RASCUNHO_DIAS * 864e5 && !(r.Processo && rascunhoVencidoJanela_(r, janelasHub_())); }
 function getRascunho(processo, chave) {
   const u = exigirPerm_('auditar');
   if (!procPermitido_(u, processo)) throw new Error('Sem acesso a este processo.');
@@ -16,17 +17,23 @@ function getRascunho(processo, chave) {
   return String(l[0]) === r.ID_Rascunho && emailDe_(l[2]) === u.email ? jsonSeguro_(l[COL_JSON_RASCUNHO - 1]) : null;
 }
 const COL_JSON_RASCUNHO = 6;
+/** Máximo de rascunhos abertos (válidos) por usuário; atualizar um rascunho existente não conta como novo. */
+const RASCUNHO_MAX_USUARIO = 50;
 /**
  * Rascunhos do auditor para processo + chave, lendo só as colunas de chave (A a E) e a do Hub: nunca o JSON das respostas,
  * que pode ter dezenas de KB por linha. Respeita o isolamento por Hub (sem Hub ativo, nada).
  */
 function localizarRascunhos_(email, processo, chave) {
+  return rascunhosDe_(email).filter(function (r) { return r.Processo === String(processo) && r.Doca_Cluster === String(chave); });
+}
+/** Todos os rascunhos (válidos ou não) do auditor no Hub do contexto, só com as colunas de chave. */
+function rascunhosDe_(email) {
   const s = aba_('Auditorias_Rascunho'), n = s.getLastRow() - 1, iso = hubsAtivos_(), h = hubAtual_();
   if (n < 1 || (iso && !h)) return [];
   const v = s.getRange(2, 1, n, 5).getValues(), hv = iso ? s.getRange(2, HUB_ABAS.Auditorias_Rascunho, n, 1).getValues() : null, out = [];
   v.forEach(function (l, i) {
-    if (emailDe_(l[2]) === emailDe_(email) && String(l[3]) === String(processo) && String(l[4]) === String(chave) && (!iso || String(hv[i][0]).trim() === h)) {
-      out.push({ _row: i + 2, ID_Rascunho: String(l[0]), Timestamp_Inicio: tsStr_(l[1]) });
+    if (emailDe_(l[2]) === emailDe_(email) && (!iso || String(hv[i][0]).trim() === h)) {
+      out.push({ _row: i + 2, ID_Rascunho: String(l[0]), Timestamp_Inicio: tsStr_(l[1]), Auditor_Email: emailDe_(l[2]), Processo: String(l[3]), Doca_Cluster: String(l[4]) });
     }
   });
   return out;
@@ -49,8 +56,20 @@ function salvarRascunho(p) {
   const json = JSON.stringify(p.estado == null ? {} : p.estado);
   if (json.length > 40000) throw new Error('Rascunho grande demais.');
   const chave = limpar_(String(p.chave));
+  const msgChave = erroChaveRascunho_(p.processo, chave);
+  if (msgChave) throw new Error(msgChave);
   return comLock_(function () {
-    const s = aba_('Auditorias_Rascunho'), ex = localizarRascunhos_(u.email, p.processo, chave)[0];
+    const s = aba_('Auditorias_Rascunho');
+    const meus = rascunhosDe_(u.email); // uma leitura só: serve para achar o rascunho da chave e para contar os abertos
+    let ex = meus.filter(function (r) { return r.Processo === p.processo && r.Doca_Cluster === chave; })[0];
+    // v11 (R5): rascunho de ontem de processo com janela vira auditoria não finalizada e o salvamento segue como rascunho novo
+    if (ex && rascunhoVencidoJanela_(ex, janelasHub_())) { excluirRascunhosRegistrando_([ex], [ex], 'Ao retomar'); ex = null; }
+    // v11 (R5): rascunho novo fora da janela é recusado; atualizar um existente sempre passa (vencido conta como novo: o início é renovado)
+    if (!ex || !rascunhoValido_(ex)) {
+      const fj = foraDaJanela_(u, p.processo, '');
+      if (fj && !fj.livre) { logRecusaJanela_(u, p.processo); throw new Error(fj.msg); }
+      if (meus.filter(rascunhoValido_).length >= RASCUNHO_MAX_USUARIO) throw new Error('Limite de ' + RASCUNHO_MAX_USUARIO + ' rascunhos abertos atingido. Finalize ou descarte algum antes de criar outro.');
+    }
     if (ex) {
       if (!rascunhoValido_(ex)) s.getRange(ex._row, 2).setValue(agora_());
       s.getRange(ex._row, COL_JSON_RASCUNHO).setValue(json);
@@ -61,14 +80,23 @@ function salvarRascunho(p) {
     return id;
   });
 }
+/** Mensagem de recusa se a chave não é doca/cluster cadastrado ou colaborador ativo do Hub do contexto (mesma regra de salvarAuditoria); senão null. */
+function erroChaveRascunho_(processo, chave) {
+  const tipo = TIPO_PROC[processo];
+  if (tipo) return estruturaCadastrada_(tipo, chave) ? null : (tipo === 'Doca' ? 'Doca não cadastrada.' : 'Cluster não cadastrado.');
+  return colaboradorAtivo_(lerAba_('Cad_Pessoas').filter(ativo_), chave) ? null : 'Colaborador não cadastrado ou inativo: ' + chave + '.';
+}
+function estruturaCadastrada_(tipo, id) { return lerAba_('Cad_Estrutura').find(function (e) { return e.Tipo === tipo && String(e.Identificador) === id; }); }
+function colaboradorAtivo_(pessoasAtivas, nome) { return pessoasAtivas.find(function (x) { return x.Cargo === 'Colaborador' && x.Nome === nome; }); }
 function descartarRascunho(processo, chave) {
   const u = exigirPerm_('auditar');
-  comLock_(function () { removerRascunhos_(u.email, processo, chave); });
+  comLock_(function () { removerRascunhos_(u.email, processo, chave, 'Ao descartar'); });
   return true;
 }
-function removerRascunhos_(email, processo, chave) {
-  const s = aba_('Auditorias_Rascunho');
-  localizarRascunhos_(email, processo, chave).map(function (x) { return x._row; }).sort(function (a, b) { return b - a; }).forEach(function (r) { s.deleteRow(r); });
+/** v11 (R5): os vencidos pela regra da janela são registrados como auditoria não finalizada antes de excluir (origem: 'Ao descartar' ou 'Ao finalizar'). */
+function removerRascunhos_(email, processo, chave, origem) {
+  const todas = localizarRascunhos_(email, processo, chave), ef = janelasHub_();
+  excluirRascunhosRegistrando_(todas, todas.filter(function (x) { return rascunhoVencidoJanela_(x, ef); }), origem);
 }
 
 /* ---------- auditoria ---------- */
@@ -77,6 +105,23 @@ const AUD_REENVIO_SEG = 21600;
 const MSG_ITENS_MUDARAM = 'Os itens deste processo mudaram desde que o formulário foi aberto. Atualize a tela e responda de novo.';
 /** A auditoria passou da vida útil? Compara o tempo exato (antes arredondava para baixo e dava quase um dia a mais). */
 function vencida_(ts, agoraMs, dias) { return (agoraMs - d_(ts).getTime()) / 864e5 > dias; }
+/* v11 (R3): cronologia. O navegador manda o horário de cada resposta e o próprio relógio no envio; o servidor corrige o desvio
+   e aceita só o que cai entre o início da sessão e o fechamento (com tolerância). Horário ruim some só daquele item. */
+const CRONO_TOL_MS = 2 * 60 * 1000, CRONO_SESSAO_MS = 12 * 3600 * 1000, CRONO_JSON_MAX = 50000;
+/** Função pura: { linha: ms do navegador } -> { linha: ms do servidor } só com os válidos. Nunca no futuro: até a tolerância vira o fechamento. */
+function validarCronologia_(tempos, relogio, inicioMs, fimMs) {
+  const out = Object.create(null);
+  if (!tempos || typeof tempos !== 'object') return out;
+  const desvio = typeof relogio === 'number' && isFinite(relogio) ? fimMs - relogio : 0;
+  Object.keys(tempos).forEach(function (k) {
+    const t = tempos[k];
+    if (typeof t !== 'number' || !isFinite(t)) return;
+    const c = Math.round(t + desvio);
+    if (c < inicioMs - CRONO_TOL_MS || c > fimMs + CRONO_TOL_MS) return;
+    out[k] = Math.min(c, fimMs);
+  });
+  return out;
+}
 function salvarAuditoria(p) { return medir_('salvarAuditoria', salvarAuditoriaCore_, arguments); }
 function salvarAuditoriaCore_(p) {
   const u = exigirPerm_('auditar'), cfg = config_(), erros = {};
@@ -91,7 +136,7 @@ function salvarAuditoriaCore_(p) {
   if (tipo) {
     if (!doca) erros.doca = 'Selecione ' + (tipo === 'Doca' ? 'a doca' : 'o cluster') + '.';
     else {
-      const est = lerAba_('Cad_Estrutura').find(function (e) { return e.Tipo === tipo && String(e.Identificador) === doca; });
+      const est = estruturaCadastrada_(tipo, doca);
       if (!est) erros.doca = (tipo === 'Doca' ? 'Doca não cadastrada.' : 'Cluster não cadastrado.');
       else docaCS = canonCS_(est.Cor_Simbolo);
     }
@@ -103,7 +148,7 @@ function salvarAuditoriaCore_(p) {
   const linhasColab = [];
   if (!erros.colaborador) {
     nomes.forEach(function (n) {
-      const pe = pessoas.find(function (x) { return x.Cargo === 'Colaborador' && x.Nome === n; });
+      const pe = colaboradorAtivo_(pessoas, n);
       if (!pe) { erros.colaborador = 'Colaborador não cadastrado ou inativo: ' + n + '.'; return; }
       linhasColab.push({ n: pe.Nome, l: String(pe.Lider || ''), t: String(pe.Turno || '') });
     });
@@ -137,22 +182,35 @@ function salvarAuditoriaCore_(p) {
   const obs = String(p.observacoes || '').trim();
   if (obs.length > 500) erros.obs = 'Máximo de 500 caracteres.';
   const perg = lerAba_('Cad_Processos_Perguntas').filter(function (x) { return x.Processo === p.processo; });
-  const mapa = {}, idResp = {};
-  (Array.isArray(p.respostas) ? p.respostas : []).forEach(function (r) { if (r) { mapa[String(r.k)] = r.ok; if (r.id !== undefined && r.id !== null) idResp[String(r.k)] = String(r.id); } });
+  const mapa = {}, idResp = {}, tempos = Object.create(null);
+  (Array.isArray(p.respostas) ? p.respostas : []).forEach(function (r) { if (r) { mapa[String(r.k)] = r.ok; if (r.id !== undefined && r.id !== null) idResp[String(r.k)] = String(r.id); if (r.t !== undefined) tempos[String(r.k)] = r.t; } });
   // a resposta vem pela linha do item: se o item foi movido, restaurado ou excluído depois de abrir o formulário, a linha é de outro item
   if (perg.some(function (x) { const k = String(x._row); return k in idResp && idResp[k] !== String(x.ID_Subprocesso); })) erros.itens = MSG_ITENS_MUDARAM;
   const faltam = perg.filter(function (x) { const k = String(x._row); return !(k in mapa) || [true, false, null].indexOf(mapa[k]) < 0; });
   if (!perg.length) erros.itens = 'Não há itens cadastrados para este processo.';
   else if (faltam.length) erros.itens = 'Responda todos os itens (' + faltam.length + ' pendente' + (faltam.length > 1 ? 's' : '') + ').';
-  // imed: a marcação de feedback imediato como era na hora (só aparece nos itens marcados)
-  const detalhes = perg.map(function (x) { const d = { k: x._row, id: x.ID_Subprocesso, desc: x.Descricao_Item, critico: x.Requisito_Critico === 'Sim', ok: mapa[String(x._row)] }; if (String(x.Feedback_Imediato).trim() === 'Sim') d.imed = true; return d; });
+  // v11: a marcação Feedback_Imediato foi unificada no Crítico; o JSON novo não leva mais "imed"
+  const detalhes = perg.map(function (x) { return { k: x._row, id: x.ID_Subprocesso, desc: x.Descricao_Item, critico: x.Requisito_Critico === 'Sim', ok: mapa[String(x._row)] }; });
   const av = detalhes.filter(function (r) { return r.ok === true || r.ok === false; });
   if (!erros.itens && !av.length) erros.itens = 'Avalie ao menos um item (nem tudo pode ser N/A).';
   if (Object.keys(erros).length) return { ok: false, erros: erros, faltam: faltam.map(function (x) { return x._row; }) };
   const conf = av.filter(function (r) { return r.ok; }).length;
   const pct = Math.round(conf / av.length * 1000) / 10;
+  // v11: nota só dos itens Importantes (não críticos), usada pelo feedback; sem Importante avaliado fica vazia
+  const pctImp = notaImportantes_(av);
   const status = STATUS_TXT[faixa_(pct, cfg)];
   const agora = new Date();
+  // início da sessão: o rascunho válido desta chave; sem ele, 12 h antes do fechamento
+  const rasc = localizarRascunhos_(u.email, p.processo, chaveRascunho_(p.processo, doca, tipo ? '' : nomes[0])).filter(rascunhoValido_)[0];
+  // v11 (R5): fora da janela de horário só passa com rascunho iniciado dentro dela ou com auditar_fora_janela (fica no log)
+  // (a recusa é decidida já com a trava, depois do reenvio: o reenvio de uma auditoria já gravada devolve o resultado guardado)
+  const fj = foraDaJanela_(u, p.processo, rasc ? rasc.Timestamp_Inicio : '');
+  const crono = validarCronologia_(tempos, p.relogio, rasc ? d_(rasc.Timestamp_Inicio).getTime() : agora.getTime() - CRONO_SESSAO_MS, agora.getTime());
+  const comT = detalhes.map(function (d) { return crono[String(d.k)] === undefined ? d : Object.assign({}, d, { t: fmt_(new Date(crono[String(d.k)])) }); });
+  let jsonDet = JSON.stringify(comT);
+  const nEnviados = Object.keys(tempos).length, nValidos = Object.keys(crono).length;
+  const cronoDescartada = nValidos > 0 && jsonDet.length > CRONO_JSON_MAX;
+  if (cronoDescartada) jsonDet = JSON.stringify(detalhes); // grava sem horários; o log registra depois
   const novoId = function () { return 'AUD-' + Utilities.formatDate(agora, Session.getScriptTimeZone(), 'yyyyMMddHHmmss') + '-' + Math.floor(Math.random() * 90000 + 10000); };
   let id = novoId();
   const nc = av.filter(function (r) { return !r.ok; }).map(function (r) { return String(r.id).replace(/\|/g, '/'); }).join('|');
@@ -165,6 +223,7 @@ function salvarAuditoriaCore_(p) {
   comLock_(function () {
     // reenvio do mesmo formulário (rede caiu, erro depois de gravar): devolve a auditoria já gravada em vez de duplicar
     if (chaveCid) { const ja = jsonSeguro_(CacheService.getScriptCache().get(chaveCid)); if (ja && ja.imp === impressao) { repetida = ja; return; } }
+    if (fj && !fj.livre) { negadoNoLock = { campo: 'processo', msg: fj.msg }; logRecusaJanela_(u, p.processo); return; }
     // a regra pode ter mudado entre a validação e a gravação: confere de novo, já com a trava
     negadoNoLock = u.escopo.modo === 'time' ? negarAuditoria_(u, regraDe_(u.email, true), alvoRegra) : null;
     // os itens foram lidos do cache (até 2 min): confere com a planilha, já com a trava, que cada linha ainda é o mesmo item
@@ -179,20 +238,26 @@ function salvarAuditoriaCore_(p) {
     if (nh > 0) { const ini = Math.max(2, nh + 2 - 199), rec = sh.getRange(ini, 1, nh + 2 - ini, 1).getValues().map(function (r) { return String(r[0]); }); for (let t = 0; rec.indexOf(id) > -1 && t < 20; t++) id = novoId(); }
     // colaboradores primeiro: se falhar no meio, não fica auditoria sem a lista de colaboradores
     if (linhasColab.length) anexarLinhas_('Auditorias_Colaboradores', linhasColab.map(function (c) { return [id, limpar_(c.n), limpar_(c.l), c.t]; }));
-    anexar_('Auditorias_Historico', [id, fmt_(agora), p.processo, doca, limpar_(resumoColab), limpar_(lider), turno, limpar_(u.nome), pct, status, limpar_(obs), JSON.stringify(detalhes), u.email, limpar_(nc), av.some(function (r) { return !r.ok && r.critico; }) ? 'S' : 'N']);
+    anexar_('Auditorias_Historico', [id, fmt_(agora), p.processo, doca, limpar_(resumoColab), limpar_(lider), turno, limpar_(u.nome), pct, status, limpar_(obs), jsonDet, u.email, limpar_(nc), av.some(function (r) { return !r.ok && r.critico; }) ? 'S' : 'N', null, pctImp]); // null: o Hub (coluna 16) é carimbado pelo servidor
     if (chaveCid) { try { CacheService.getScriptCache().put(chaveCid, JSON.stringify({ id: id, pct: pct, status: status, imp: impressao }), AUD_REENVIO_SEG); } catch (e) { falhaLog_('guardar chave de reenvio da auditoria', e); } }
     // a auditoria já está gravada: nada daqui para baixo pode virar erro para o usuário (ele tentaria de novo e duplicaria)
     try { CacheService.getScriptCache().removeAll(['ult:h', 'ult:s']); bumpHv_(); } catch (e) { falhaLog_('cache após auditoria', e); }
-    try { removerRascunhos_(u.email, p.processo, chaveRascunho_(p.processo, doca, tipo ? '' : nomes[0])); } catch (e) { falhaLog_('apagar rascunho após auditoria', e); }
+    try { removerRascunhos_(u.email, p.processo, chaveRascunho_(p.processo, doca, tipo ? '' : nomes[0]), 'Ao finalizar'); } catch (e) { falhaLog_('apagar rascunho após auditoria', e); }
   });
   if (repetida) return { ok: true, id: repetida.id, pct: repetida.pct, status: repetida.status, repetida: true };
   if (negadoNoLock) { const er = {}; er[negadoNoLock.campo] = negadoNoLock.msg; return { ok: false, erros: er, faltam: [] }; }
   // registro de atividade fora da trava principal: os outros auditores não esperam por ele (o log tem a sua própria trava curta)
   logAtiv_(u, 'Auditoria registrada', id, p.processo + (doca ? ' ' + doca : '') + ' - ' + pct + '%');
-  // feedback imediato: item marcado e não conforme gera na hora a pendência para o Site Leader designar.
+  if (fj) { try { logAtiv_(u, 'Auditoria fora da janela', id, p.processo); } catch (e) { falhaLog_('log da auditoria fora da janela ' + id, e); } }
+  // v11 (R3): o descarte de horários fica no log (a auditoria já está gravada: falha aqui não vira erro para o usuário)
+  try {
+    if (cronoDescartada) logAtiv_(u, 'Cronologia descartada', id, 'Detalhes acima de ' + CRONO_JSON_MAX + ' caracteres: gravados sem os horários.');
+    else if (nEnviados > nValidos) logAtiv_(u, 'Cronologia parcial', id, nValidos + ' de ' + nEnviados + ' horários válidos' + (typeof p.relogio === 'number' ? '' : '; sem o relógio do navegador') + '.');
+  } catch (e) { falhaLog_('log da cronologia da auditoria ' + id, e); }
+  // v11: item crítico reprovado entra na contagem de críticos (pendência aberta, ou nova ao chegar ao mínimo) para o Site Leader designar.
   // A auditoria já está gravada: falha aqui vai para o log e não vira erro (o auditor não fica sabendo de nada; a resposta não muda).
-  if (linhasColab.length && detalhes.some(function (d) { return d.ok === false && d.imed; })) {
-    try { gerarFbImediato_(id, linhasColab, Number(cfg.NOTA_MEDIA_PCT)); } catch (e) { falhaLog_('feedback imediato da auditoria ' + id, e); }
+  if (linhasColab.length && detalhes.some(function (d) { return d.ok === false && d.critico; })) {
+    try { gerarFbCritico_(id, linhasColab); } catch (e) { falhaLog_('feedback por crítico da auditoria ' + id, e); }
   }
   return { ok: true, id: id, pct: pct, status: status };
 }

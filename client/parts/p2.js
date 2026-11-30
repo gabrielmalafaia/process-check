@@ -189,7 +189,8 @@ function desenharMetas() {
       (S.podeMetas ? '<div><button type="button" class="btn sm" data-meta-e="' + esc(m.id) + '">' + ic('pencil', 14) + 'Editar</button> <button type="button" class="btn sm bad" data-meta-x="' + esc(m.id) + '">' + ic('trash', 14) + 'Excluir</button></div>' : '') + '</div>' +
       (m.freq ? '' : '<div class="muted" style="margin-bottom:6px"><span>No ritmo: ' + c.no_ritmo + '</span> · <span>Em risco: ' + c.em_risco + '</span> · <span>Atingidas: ' + c.atingida + '</span> · <span>Não atingidas: ' + c.nao_atingida + '</span></div>') + linhas + '</div>';
   }).join('') || '<div class="card">' + vz('Nenhuma meta cadastrada.') + '</div>';
-  box.innerHTML = '<div class="toolbar" style="margin-top:8px"><b style="font-size:15px">Metas</b>' + (S.podeMetas ? '<button type="button" class="btn pri" data-meta-n="1">' + ic('plus', 14) + 'Nova meta</button>' : '') + '<span class="muted">Só auditorias finalizadas contam para a meta.</span></div>' + lista + secaoAjustes();
+  box.innerHTML = '<div class="toolbar" style="margin-top:8px"><b style="font-size:15px">Metas</b>' + (S.podeMetas ? '<button type="button" class="btn pri" data-meta-n="1">' + ic('plus', 14) + 'Nova meta</button>' : '') + '<span class="muted">Só auditorias finalizadas contam para a meta.</span></div>' +
+    '<p class="muted" id="metasExplica" style="margin:4px 0 10px">' + esc(tr('Meta de desempenho: quanto cada auditor ou perfil deve auditar, por período ou em rotina diária ou semanal. Para pedir uma tarefa pontual a uma pessoa, com turno, cor ou time, use Programação.')) + '</p>' + lista + secaoAjustes();
 }
 /** v11 (bloco F): dispensas e exceções por pessoa. Só aparece para quem o servidor libera (Site Leader e Admin). */
 function secaoAjustes() {

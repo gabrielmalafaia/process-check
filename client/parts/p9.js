@@ -42,6 +42,7 @@ function desenharProgramacao() {
   };
   el.innerHTML = '<div class="card"><div class="hd"><b>' + esc(tr('Programar auditorias')) + '</b></div>' +
     '<p class="muted" style="margin:6px 0 10px">' + esc(tr('Defina quantas auditorias a pessoa deve fazer e até quando. Ela recebe um aviso por e-mail e vê a meta em Minhas metas. A meta só conta auditorias que a regra de auditoria dela permite.')) + '</p>' +
+    '<p class="muted" id="pgExplica" style="margin:0 0 10px">' + esc(tr('Tarefa pontual da liderança para uma pessoa, com prazo final e filtros de turno, cor ou time. Metas contínuas de desempenho, por perfil ou em rotina diária ou semanal, ficam em Relatórios > Auditores e metas.')) + '</p>' +
     '<div class="grid"><label class="fld"><span>' + esc(tr('Responsável')) + '</span><select id="pgEmail" required aria-required="true">' + opts + '</select></label>' +
     '<label class="fld"><span>' + esc(tr('Quantidade de auditorias')) + '</span><input id="pgQtd" type="number" min="1" max="9999" step="1" required aria-required="true" value="' + esc(f.qtd) + '"></label>' +
     '<label class="fld"><span>' + esc(tr('Início')) + '</span><input id="pgIni" type="date" value="' + esc(f.ini) + '"></label>' +

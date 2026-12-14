@@ -235,6 +235,8 @@ function relGeral_(a, f, cfg) {
     return { total: st.n, media: st.media, conf: st.v, obs: st.o, bad: st.r, pend: Math.max(nEsp - Object.keys(uniq).length, 0), pp: pp, tu: tu, dc: dc, of: comOf ? top_(rows, 10) : [] };
   };
   const rowsA = auditorias_(a, f, true), rowsB = auditorias_(a, fB, true), A = res(rowsA, true), B = res(rowsB, false);
+  const porLider = {};
+  rowsA.forEach(function (r) { r.lids.forEach(function (l) { if (f.lider && l !== f.lider) return; (porLider[l] = porLider[l] || []).push(r); }); });
   const ofd = ofensores_(rowsA, rowsB), semanas = serieSemanal_(f, rowsA, cfg);
   A.crit = rowsA.filter(function (r) { return r.crit; }).length;
   B.crit = rowsB.filter(function (r) { return r.crit; }).length;
@@ -259,7 +261,7 @@ function relGeral_(a, f, cfg) {
   if (A.total && !ins.some(function (i) { return i.t === 'bad' || i.t === 'obs'; })) ins.push({ t: 'ok', txt: 'Todos os processos estão em conformidade no período.' });
   const ord = { bad: 0, obs: 1, info: 2, ok: 3 };
   ins.sort(function (x, y) { return ord[x.t] - ord[y.t]; });
-  return { A: A, B: B, ins: ins, ofd: ofd, sem: semanas, tem_b: B.total > 0 };
+  return { A: A, B: B, ins: ins, ofd: ofd, sem: semanas, tem_b: B.total > 0, minLider: LIDER_MIN_AUDITORIAS, lideres: timesDe_(porLider, cfg).map(function (t) { return { lider: t.lider, n: t.n, media: t.media, pctConf: t.pctConf, colabs: t.colabs, pouca: t.pouca, pos: t.pos }; }) };
 }
 /** Ofensores: taxa de falha = auditorias com a não conformidade / auditorias do processo, comparada ao período anterior, com a unidade (doca/cluster/time) mais frequente. */
 function ofensores_(rowsA, rowsB) {
@@ -407,6 +409,32 @@ function relDoca_(a, f, cfg) {
   });
   return { linhas: linhas };
 }
+/** Mínimo de auditorias para a equipe de um líder ter posição no ranking (constante própria; não é a POUCAS_AUDITORIAS configurável). */
+const LIDER_MIN_AUDITORIAS = 5;
+/**
+ * Ranking de líderes. `times` = { líder: [auditorias] }. Ordem: quem tem auditorias suficientes por nota média desc e mais auditorias primeiro;
+ * quem tem poucas (n < LIDER_MIN_AUDITORIAS) vem depois, na mesma regra, sem posição (pos null). pctConf = % de auditorias na faixa verde.
+ */
+function timesDe_(times, cfg) {
+  const ordenados = Object.keys(times).map(function (k) {
+    const st = stat_(times[k], cfg), nomes = {};
+    times[k].forEach(function (r) { r.colabs.forEach(function (c) { if (c.l === k) nomes[c.n] = 1; }); });
+    return { lider: k, n: st.n, media: st.media, pctConf: st.n ? round1_(st.v / st.n * 100) : 0, v: st.v, o: st.o, r: st.r, colabs: Object.keys(nomes).length, pouca: st.n < LIDER_MIN_AUDITORIAS, pos: null };
+  }).sort(function (x, y) {
+    if (x.pouca !== y.pouca) return x.pouca ? 1 : -1;
+    return (y.media - x.media) || (y.n - x.n) || x.lider.localeCompare(y.lider, 'pt-BR');
+  });
+  // posição = ordem entre os que não são "poucas" (eles vêm primeiro); os objetos são copiados, nunca alterados
+  return ordenados.map(function (t, i) {
+    return Object.assign({}, t, { pos: t.pouca ? null : posicaoEmpate_(ordenados, i) });
+  });
+}
+/** Competição 1, 1, 3: equipes com a mesma média e o mesmo n dividem a posição do primeiro da faixa empatada. A ordem alfabética não muda. */
+function posicaoEmpate_(lista, i) {
+  let j = i;
+  while (j > 0 && !lista[j - 1].pouca && lista[j - 1].media === lista[i].media && lista[j - 1].n === lista[i].n) j--;
+  return j + 1;
+}
 function relColab_(a, f, cfg) {
   const rows = auditorias_(a, f, false), linhasC = {}, times = {};
   rows.forEach(function (r) {
@@ -433,12 +461,8 @@ function relColab_(a, f, cfg) {
     lerAba_('Cad_Pessoas').filter(function (p) { return p.Cargo === 'Colaborador' && ativo_(p) && !linhasC[p.Nome] && (!f.lider || p.Lider === f.lider) && (!f.turno || p.Turno === f.turno) && pessoaNoEscopo_(a, p); })
       .forEach(function (p) { sem.push({ nome: p.Nome, lider: p.Lider, turno: p.Turno }); });
   }
-  const eq = Object.keys(times).map(function (k) {
-    const st = stat_(times[k], cfg), nomes = {};
-    times[k].forEach(function (r) { r.colabs.forEach(function (c) { if (c.l === k) nomes[c.n] = 1; }); });
-    return { lider: k, n: st.n, media: st.media, v: st.v, o: st.o, r: st.r, colabs: Object.keys(nomes).length };
-  }).sort(function (x, y) { return y.n - x.n; });
-  return { colabs: colabs, semAuditoria: sem.slice(0, 300), totalSem: sem.length, times: eq };
+  const eq = timesDe_(times, cfg);
+  return { colabs: colabs, semAuditoria: sem.slice(0, 300), totalSem: sem.length, times: eq, minLider: LIDER_MIN_AUDITORIAS };
 }
 function relTend_(a, f, cfg) {
   const rows = auditorias_(a, f, false), b = baldes_(f), idx = {}, g = agrupar_(rows, function (r) { return b.de(r); });

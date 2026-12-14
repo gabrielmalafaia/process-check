@@ -215,10 +215,10 @@ document.addEventListener('keydown', function (e) {
   if (e.shiftKey ? (at === pri || !el.contains(at)) : (at === ult || !el.contains(at))) { e.preventDefault(); (e.shiftKey ? ult : pri).focus(); }
 });
 /* </dialogo> */
-function modal(html) {
+function modal(html, volta) {
   const m = $('#modal');
   m.innerHTML = '<div class="box">' + html + '</div>'; m.classList.remove('hidden');
-  abrirDialogo('#modal', m.querySelector('[data-fechar]'));
+  abrirDialogo('#modal', m.querySelector('[data-fechar]'), volta);
 }
 function fecharModal() { const m = $('#modal'); m.classList.add('hidden'); m.innerHTML = ''; fecharDialogo('#modal'); }
 
@@ -272,7 +272,7 @@ function navSelo(id) {
   return {
     tot: al || nm || nf || np || ng,
     n: nm ? S.metasNovas : nf ? fb.fbMeus : np ? (fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0) : ng ? '!' : S.pend,
-    rot: nm ? '{0}: {1} nova(s)' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : ng ? '{0}: gatilho agendado faltando' : '{0}: {1} pendente(s)'
+    rot: nm ? '{0}: {1} em aberto' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : ng ? '{0}: gatilho agendado faltando' : '{0}: {1} pendente(s)'
   };
 }
 /** Seções recolhidas do menu lembradas no navegador ({ idDaSeção: true }); sem localStorage o menu segue funcionando só na memória. */

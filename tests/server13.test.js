@@ -46,13 +46,13 @@ T('Site Leader programa a meta: grava, lista com progresso 0 e envia e-mail só 
   ok(mails()[0].body.indexOf('3 auditoria') > -1 && mails()[0].body.indexOf(ate.slice(8, 10) + '/') > -1);
   ok(String(linhas()[0][17]) !== '', 'Aviso_Em carimbado');
 });
-T('o líder vê só a própria meta; contador no bootstrap; marcar como vista zera o contador', () => {
+T('o líder vê só a própria meta; contador no bootstrap; marcar como vista tira a etiqueta Nova mas a meta em aberto continua no selo (v11.2)', () => {
   A.as('carlosa@x.com'); eq(A.call('bootstrap').metasNovas, 1);
   const m = A.call('minhasMetasLider'); eq(m.length, 1); eq(m[0].nova, true);
   A.as('dora@x.com'); eq(A.call('bootstrap').metasNovas, 0); eq(A.call('minhasMetasLider').length, 0);
   eq(A.call('marcarMetasVistas').vistas, 0);
   A.as('carlosa@x.com'); eq(A.call('contarMetasNovas'), 1);
-  eq(A.call('marcarMetasVistas').vistas, 1); eq(A.call('bootstrap').metasNovas, 0); eq(A.call('minhasMetasLider')[0].nova, false);
+  eq(A.call('marcarMetasVistas').vistas, 1); eq(A.call('bootstrap').metasNovas, 1); eq(A.call('minhasMetasLider')[0].nova, false);
 });
 T('progresso conta só as auditorias finalizadas do responsável, no período e no escopo', () => {
   A.audit('carlosa@x.com', 'Expedição', { conf: 10, f: { doca: '01', colaboradores: ['Ana Souza'] } });

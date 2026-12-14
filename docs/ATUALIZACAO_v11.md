@@ -567,3 +567,33 @@ A completar no Portão 2.
 
 - Os riscos remanescentes desta fase estão em "Limites conhecidos e pontos em aberto", no fim deste documento.
 - Ajustados nesta fase: as menções à mensagem "Início indisponível" e ao renomeio silencioso de `prepararHist_` nos limites anteriores.
+
+## v11.2: selo de metas em aberto
+
+- O número vermelho do menu **Minhas metas** passa a contar as metas em aberto da própria pessoa:
+  - meta de Programação ou de desempenho vigente e ainda não atingida (No ritmo ou Em risco);
+  - meta de rotina com o dia de hoje (ou a semana corrente) pendente.
+- Abrir a tela não apaga mais o número. Ele só diminui quando a meta é cumprida. Meta que ainda não começou ou que já venceu não conta.
+- A etiqueta "Nova" na tela continua como antes: some depois que a pessoa abre a tela.
+- Servidor: `metaEmAberto_` e `contarMetasNovas_` em `src/MetasLider.gs` (os nomes `metasNovas` e `contarMetasNovas` foram mantidos por compatibilidade). Cliente: `metaEmAberto` em `client/parts/p3.js`.
+- Desempenho: o contador agora calcula o progresso das metas (lê as auditorias do período, como a tela Minhas metas). Fica 10 minutos em cache por versão dos dados e por dia; toda auditoria nova troca a versão e obriga a recalcular no próximo pulso.
+- Testes: `tests/server18.test.js` e `tests/client19.test.js`; `server13` e `client9` ajustados à regra nova.
+
+## v11.3: ranking de líderes e rótulos dos gráficos
+
+- Os rótulos dos gráficos passam a dizer "N auditorias" no lugar de "n=".
+- Ranking de líderes na Visão Geral e coluna Posição na tabela Equipes (mesma ordem nas duas).
+- Critério: nota média, desempate por número de auditorias, e % conformes = nota >= 90%. Empate de nota média e de número de auditorias divide a posição (1, 1, 3); a ordem entre as empatadas é alfabética.
+- Equipes com menos de 5 auditorias ficam no fim, sem posição. O mínimo vem de `LIDER_MIN_AUDITORIAS` (`minLider` na resposta dos relatórios).
+- Auditoria com vários líderes conta para cada um deles.
+- A linha do ranking só é clicável para quem tem a tela Colaboradores e equipes.
+
+## v11.4: ajuda por pergunta
+
+- Cada pergunta do formulário de auditoria ganha o botão **Ajuda** (nome acessível "Ajuda da pergunta N"), que abre um diálogo com "Como auditar", "Qual é o correto" e "Nº do procedimento". Só aparecem os blocos preenchidos; o botão só aparece se houver pelo menos um dos três.
+- Colunas novas no fim de `Cad_Processos_Perguntas` (todas opcionais, texto): `Como_Auditar`, `Padrao_Correto`, `Num_Procedimento`, `Como_Auditar_EN`, `Como_Auditar_ES`, `Padrao_Correto_EN`, `Padrao_Correto_ES`.
+- O número do procedimento não tem versão EN/ES (em geral não muda por idioma). EN e ES vazios mostram o texto em português.
+- Limites: 1000 caracteres em `Como_Auditar` e `Padrao_Correto` (e nas versões EN/ES) e 60 em `Num_Procedimento`. Texto iniciado por `=`, `+`, `-` ou `@` recebe um espaço na frente (anti-fórmula), como nas outras colunas.
+- Onde preencher: Cadastros, aba Perguntas, Nova pergunta ou Editar (permissão `cad_perguntas`). O cabeçalho das planilhas antigas é completado sozinho ao salvar ou ao rodar `migrarV6`, sem tocar nos dados e sem efeito se repetido.
+- Textos de ajuda vindos dos dados não passam pelo tradutor automático da tela (`data-nt`).
+- Testes: `tests/server20.test.js` e `tests/client21.test.js`; `server4` ajustado para o cabeçalho de 16 colunas e o golden `baseline.json` ganhou só as 7 chaves novas.

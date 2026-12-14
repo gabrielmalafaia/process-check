@@ -52,8 +52,10 @@ function metasProgresso_(a, hoje, users) {
     return m;
   });
 }
-function minhasMetas() {
-  const a = exigirTela_('minhas'), hoje = hoje_(), proprio = Object.assign({}, a, { escopo: { modo: 'proprias', processos: [], turnos: [] } });
+function minhasMetas() { return minhasMetas_(exigirTela_('minhas')); }
+/** As metas de desempenho do próprio usuário com progresso (também usada pelo selo do menu, sem nova checagem de acesso). */
+function minhasMetas_(a) {
+  const hoje = hoje_(), proprio = Object.assign({}, a, { escopo: { modo: 'proprias', processos: [], turnos: [] } });
   const metas = lerDireto_('Metas').map(metaOut_).filter(function (m) {
     return m.ativa && (!m.fim || m.fim >= addDias_(hoje, -30)) && metaDoUsuario_(m, a);
   });

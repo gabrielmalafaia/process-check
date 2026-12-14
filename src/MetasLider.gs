@@ -141,28 +141,32 @@ function falhaLog_(onde, e) { console.error('Falha em ' + onde + ': ' + (e && e.
 function desfazer_(fn) { for (let i = 0; i < 2; i++) { try { fn(); break; } catch (e) { falhaLog_('reversão (tentativa ' + (i + 1) + ')', e); } } limparCache_(); }
 
 /* ---- lado do líder (e de qualquer pessoa que audita): só as próprias metas ---- */
-/** Metas ativas ainda não abertas e dentro da janela que Minhas metas exibe (a mesma regra nas duas pontas: o selo nunca fica preso). */
+/** Metas ativas ainda não abertas e dentro da janela que Minhas metas exibe (dão a etiqueta Nova; desde a v11.2 o selo do menu conta as metas em aberto). */
 function metasNaoVistas_(a, hoje) {
   const lim = addDias_(hoje, -30);
   return lerDireto_('Metas_Lider').filter(function (r) { return emailDe_(r.Lider_Email) === a.email && String(r.Status) === 'Ativa' && String(r.Visto_Em || '') === '' && String(r.Fim) >= lim; });
 }
 /** Contadores do menu ficam 10 min em cache: a chave tem a versão dos dados (toda gravação troca), então não ficam velhos depois de uma mudança. */
 const CONTADOR_SEG = 600;
-/** Contador por usuário: chave com a versão dos dados (limparCache_ troca a versão), para não reler a planilha a cada consulta. */
+/** v11.2: meta em aberto = vigente e não cumprida (no ritmo ou em risco); a de rotina, com hoje (ou a semana) pendente. A mesma regra está no navegador (metaEmAberto). */
+function metaEmAberto_(m) { return m.rotina ? m.hoje.status === 'pendente' : m.status === 'no_ritmo' || m.status === 'em_risco'; }
+/** Selo de Minhas metas (v11.2): metas em aberto das duas origens (Programação e desempenho). A chave tem a versão dos dados e o dia (a rotina vira à meia-noite). */
 function contarMetasNovas_(a) {
-  const c = CacheService.getScriptCache(), k = 'mn:' + hv_() + ':' + (a.hub || '') + ':' + a.email, v = c.get(k);
+  const hoje = hoje_(), c = CacheService.getScriptCache(), k = 'mn:' + hv_() + ':' + hoje + ':' + (a.hub || '') + ':' + a.email, v = c.get(k);
   if (v !== null && v !== undefined) return Number(v);
-  const n = metasNaoVistas_(a, hoje_()).length;
+  const n = minhasMetas_(a).filter(metaEmAberto_).length + minhasMetasLider_(a).filter(metaEmAberto_).length;
   try { c.put(k, String(n), CONTADOR_SEG); } catch (e) { /* sem cache */ }
   return n;
 }
 /** Zera só os contadores em cache do próprio usuário (marcar como visto não muda dado que outros leiam). */
 function limparContadores_(a) {
-  try { const c = CacheService.getScriptCache(), b = ':' + hv_() + ':' + (a.hub || '') + ':' + a.email; c.remove('mn' + b); c.remove('fb' + b); } catch (e) { /* expira em 120 s */ }
+  try { const c = CacheService.getScriptCache(), b = ':' + hv_() + ':' + (a.hub || '') + ':' + a.email; c.remove('mn:' + hv_() + ':' + hoje_() + ':' + (a.hub || '') + ':' + a.email); c.remove('fb' + b); } catch (e) { /* expira em 120 s */ }
 }
 function contarMetasNovas() { return contarMetasNovas_(exigirTela_('minhas')); }
-function minhasMetasLider() {
-  const a = exigirTela_('minhas'), hoje = hoje_();
+function minhasMetasLider() { return minhasMetasLider_(exigirTela_('minhas')); }
+/** As metas de Programação do próprio usuário com progresso (também usada pelo selo do menu, sem nova checagem de acesso). */
+function minhasMetasLider_(a) {
+  const hoje = hoje_();
   const linhas = lerDireto_('Metas_Lider').filter(function (r) { return emailDe_(r.Lider_Email) === a.email && String(r.Status) === 'Ativa' && String(r.Fim) >= addDias_(hoje, -30); });
   return metasLiderComProgresso_(linhas, hoje).map(function (m) { return { id: m.id, qtd: m.qtd, ini: m.ini, fim: m.fim, desc: m.desc, times: m.times, turnos: m.turnos, cores: m.cores, processos: m.processos, criadaPor: m.criadaPor, feito: m.feito, status: m.status, nova: !m.visto }; });
 }

@@ -256,17 +256,17 @@ T('migrarV7: planilha v6.2 (sem colunas de tradução, sem aba de e-mail, perfis
   const antes = snap();
   const r1 = B.call('migrarV7');
   // v10.9: a coluna Feedback_Imediato também entra ao completar o cabeçalho
-  eq(B.sheets.Cad_Processos_Perguntas.d[0], ['Processo', 'ID_Subprocesso', 'Descricao_Item', 'Requisito_Critico', 'Subprocesso_EN', 'Subprocesso_ES', 'Descricao_EN', 'Descricao_ES', 'Feedback_Imediato']);
+  eq(B.sheets.Cad_Processos_Perguntas.d[0], ['Processo', 'ID_Subprocesso', 'Descricao_Item', 'Requisito_Critico', 'Subprocesso_EN', 'Subprocesso_ES', 'Descricao_EN', 'Descricao_ES', 'Feedback_Imediato', 'Como_Auditar', 'Padrao_Correto', 'Num_Procedimento', 'Como_Auditar_EN', 'Como_Auditar_ES', 'Padrao_Correto_EN', 'Padrao_Correto_ES']);
   ok(B.sheets.Cad_Relatorio_Email); eq(B.sheets.Cad_Relatorio_Email.d[0], ['Email', 'Frequencia', 'Idioma', 'Ativo', 'Ultimo_Envio']);
   ok(String(gestor()[2]).split(',').indexOf('ver_nomes') > -1, 'perfil que via relatórios continua vendo nomes');
   ok(r1.v7.perfisAtualizados >= 1); eq(snap(), antes, 'dados e cadastros preservados'); eq(B.hist().getLastRow(), nAud);
   const depois = JSON.stringify(B.sheets.Cad_Perfis.d); const r2 = B.call('migrarV7');
   eq(JSON.stringify(B.sheets.Cad_Perfis.d), depois, 'segunda execução não muda nada'); eq(r2.v7.perfisAtualizados, 0);
-  eq(B.sheets.Cad_Processos_Perguntas.d[0].length, 9);
+  eq(B.sheets.Cad_Processos_Perguntas.d[0].length, 16);
   // salvar pergunta numa planilha ainda sem as colunas também funciona (cabeçalho completado na hora)
   const C = novo(); C.as('owner@x.com'); C.sheets.Cad_Processos_Perguntas.d = C.sheets.Cad_Processos_Perguntas.d.map(l => l.slice(0, 4));
   const rr = C.call('salvarCadastro', 'Cad_Processos_Perguntas', { Processo: 'Compra', ID_Subprocesso: 'Sub9', Descricao_Item: 'Item novo', Requisito_Critico: 'Não', Descricao_EN: 'New item' }, null);
-  eq(rr.ok, true); eq(C.sheets.Cad_Processos_Perguntas.d[0].length, 9);
+  eq(rr.ok, true); eq(C.sheets.Cad_Processos_Perguntas.d[0].length, 16);
 });
 T('migração a partir da v6.1 (Cad_Solicitacoes com 9 colunas) continua funcionando', () => {
   const B = novo(); B.as('owner@x.com'); B.sheets.Cad_Solicitacoes.d = B.sheets.Cad_Solicitacoes.d.map(l => l.slice(0, 9)); B.call('migrarV7');

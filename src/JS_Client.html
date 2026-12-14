@@ -325,7 +325,7 @@ DICT.push(
   ['Metas individuais', 'Individual goals', 'Metas individuales'],
   ['Nova', 'New', 'Nueva'],
   ['Ações', 'Actions', 'Acciones'],
-  ['{0}: {1} nova(s)', '{0}: {1} new', '{0}: {1} nueva(s)'],
+  ['{0}: {1} em aberto', '{0}: {1} open', '{0}: {1} pendiente(s)'],
   ['{0}: {1} pendente(s)', '{0}: {1} pending', '{0}: {1} pendiente(s)'],
   ['Confirmar o cancelamento da meta de {0}', 'Confirm cancelling the goal of {0}', 'Confirmar la cancelación de la meta de {0}'],
   ['Clique de novo para confirmar o cancelamento.', 'Click again to confirm the cancellation.', 'Haga clic de nuevo para confirmar la cancelación.'],
@@ -827,6 +827,38 @@ DICT.push(
   ['Tarefa pontual da liderança para uma pessoa, com prazo final e filtros de turno, cor ou time. Metas contínuas de desempenho, por perfil ou em rotina diária ou semanal, ficam em Relatórios > Auditores e metas.', 'One-off task from leadership for one person, with deadline and shift, color or team filters. Ongoing performance goals, by profile or by daily or weekly routine, are in Reports > Auditors and goals.', 'Tarea puntual del liderazgo para una persona, con plazo final y filtros de turno, color o equipo. Las metas continuas de desempeño, por perfil o en rutina diaria o semanal, están en Informes > Auditores y metas.']
 );
 DICT.push(
+  /* Visão Geral: rótulo de n nas barras 100% (processo e turno) e subtítulos explicativos dos gráficos */
+  ['{0} auditorias', '{0} audits', '{0} auditorías'],
+  ['1 auditoria', '1 audit', '1 auditoría'],
+  ['Cada barra soma 100% das auditorias do processo. Embaixo, quantas auditorias foram feitas.', 'Each bar adds up to 100% of the process audits. Below, how many audits were done.', 'Cada barra suma 100% de las auditorías del proceso. Abajo, cuántas auditorías se hicieron.'],
+  ['Cada barra soma 100% das auditorias do turno. Embaixo, quantas auditorias foram feitas.', 'Each bar adds up to 100% of the shift audits. Below, how many audits were done.', 'Cada barra suma 100% de las auditorías del turno. Abajo, cuántas auditorías se hicieron.']
+);
+DICT.push(
+  /* Ranking de líderes (Visão Geral e Equipes) */
+  ['Ranking de líderes', 'Leader ranking', 'Ranking de líderes'],
+  ['Ordenado pela nota média das auditorias da equipe. Equipes com menos de {0} auditorias ficam no fim.', 'Sorted by the average score of the team audits. Teams with fewer than {0} audits stay at the end.', 'Ordenado por la nota promedio de las auditorías del equipo. Los equipos con menos de {0} auditorías quedan al final.'],
+  ['Posição', 'Rank', 'Posición'],
+  ['Auditorias conformes (%)', 'Compliant audits (%)', 'Auditorías conformes (%)'],
+  ['poucas auditorias', 'few audits', 'pocas auditorías'],
+  ['Menos de {0} auditorias: fica no fim, sem posição.', 'Fewer than {0} audits: stays at the end, with no rank.', 'Menos de {0} auditorías: queda al final, sin posición.'],
+  ['Nenhum líder com auditorias no período.', 'No leader with audits in the period.', 'Ningún líder con auditorías en el período.']
+);
+DICT.push(
+  /* v11.4: ajuda por pergunta no formulário de auditoria e campos novos no cadastro de perguntas */
+  ['Ajuda', 'Help', 'Ayuda'],
+  ['Ajuda da pergunta {0}', 'Help for question {0}', 'Ayuda de la pregunta {0}'],
+  ['Como auditar', 'How to audit', 'Cómo auditar'],
+  ['Qual é o correto', 'What is correct', 'Cuál es lo correcto'],
+  ['Nº do procedimento', 'Procedure no.', 'N.º de procedimiento'],
+  ['Como auditar (opcional)', 'How to audit (optional)', 'Cómo auditar (opcional)'],
+  ['Como auditar em inglês (opcional)', 'How to audit in English (optional)', 'Cómo auditar en inglés (opcional)'],
+  ['Como auditar em espanhol (opcional)', 'How to audit in Spanish (optional)', 'Cómo auditar en español (opcional)'],
+  ['Qual é o correto (opcional)', 'What is correct (optional)', 'Cuál es lo correcto (opcional)'],
+  ['Qual é o correto em inglês (opcional)', 'What is correct in English (optional)', 'Cuál es lo correcto en inglés (opcional)'],
+  ['Qual é o correto em espanhol (opcional)', 'What is correct in Spanish (optional)', 'Cuál es lo correcto en español (opcional)'],
+  ['Nº do procedimento (opcional)', 'Procedure no. (optional)', 'N.º de procedimiento (opcional)']
+);
+DICT.push(
   /* cadastros */
   ['Novo usuário', 'New user', 'Nuevo usuario'],
   ['Adicionar usuário', 'Add user', 'Agregar usuario'],
@@ -1217,8 +1249,6 @@ DICT.push(
   ['Evolução semanal da nota média', 'Weekly average score trend', 'Evolución semanal de la nota promedio'],
   ['Auditorias com item crítico reprovado', 'Audits with a failed critical item', 'Auditorías con ítem crítico reprobado'],
   ['Auditorias por semana e situação', 'Audits per week and status', 'Auditorías por semana y situación'],
-  ['100% = auditorias do processo (n no rótulo)', '100% = audits of the process (n in the label)', '100% = auditorías del proceso (n en la etiqueta)'],
-  ['100% = auditorias do turno (n no rótulo)', '100% = audits of the shift (n in the label)', '100% = auditorías del turno (n en la etiqueta)'],
   ['taxa de falha = auditorias com a falha / auditorias do processo', 'failure rate = audits with the failure / audits of the process', 'tasa de falla = auditorías con la falla / auditorías del proceso'],
   ['Taxa de falha', 'Failure rate', 'Tasa de falla'],
   ['Variação', 'Change', 'Variación'],
@@ -1544,7 +1574,7 @@ function tr(s) {
 }
 
 function traduzirNo(n) {
-  const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
+  const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || (p.closest && p.closest('[data-nt]'))) return; // data-nt: texto vindo de dados, nunca traduzido
   const atual = n.data; let o = origNo.get(n);
   if (o === undefined || ultNo.get(n) !== atual) { o = atual; origNo.set(n, o); }
   if (p.nodeName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.textContent === atual ? o : p.value);
@@ -1822,10 +1852,10 @@ document.addEventListener('keydown', function (e) {
   if (e.shiftKey ? (at === pri || !el.contains(at)) : (at === ult || !el.contains(at))) { e.preventDefault(); (e.shiftKey ? ult : pri).focus(); }
 });
 /* </dialogo> */
-function modal(html) {
+function modal(html, volta) {
   const m = $('#modal');
   m.innerHTML = '<div class="box">' + html + '</div>'; m.classList.remove('hidden');
-  abrirDialogo('#modal', m.querySelector('[data-fechar]'));
+  abrirDialogo('#modal', m.querySelector('[data-fechar]'), volta);
 }
 function fecharModal() { const m = $('#modal'); m.classList.add('hidden'); m.innerHTML = ''; fecharDialogo('#modal'); }
 
@@ -1879,7 +1909,7 @@ function navSelo(id) {
   return {
     tot: al || nm || nf || np || ng,
     n: nm ? S.metasNovas : nf ? fb.fbMeus : np ? (fb.fbAbertasHub | 0) + (fb.fbAtrasadosHub | 0) : ng ? '!' : S.pend,
-    rot: nm ? '{0}: {1} nova(s)' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : ng ? '{0}: gatilho agendado faltando' : '{0}: {1} pendente(s)'
+    rot: nm ? '{0}: {1} em aberto' : nf ? '{0}: {1} a registrar' : np ? '{0}: {1} precisam de ação' : ng ? '{0}: gatilho agendado faltando' : '{0}: {1} pendente(s)'
   };
 }
 /** Seções recolhidas do menu lembradas no navegador ({ idDaSeção: true }); sem localStorage o menu segue funcionando só na memória. */
@@ -2195,6 +2225,21 @@ function resumoExec(d) {
   if (A.pend) f.push(tpl('Unidades sem auditoria no período: {0}.', [A.pend]));
   return f;
 }
+/** Célula da posição no ranking de líderes: número, ou "poucas auditorias" (sem posição) para quem tem menos auditorias que o mínimo. */
+function posLider(t, min) {
+  if (t.pouca) return '<td class="num" data-v="999999" title="' + esc(tpl(tr('Menos de {0} auditorias: fica no fim, sem posição.'), [min])) + '"><span class="muted">' + esc(tr('poucas auditorias')) + '</span></td>';
+  const semPos = t.pos == null;
+  return '<td class="num" data-v="' + (semPos ? 999999 : t.pos) + '">' + (semPos ? '—' : t.pos) + '</td>';
+}
+function rankingLideres(l, min) {
+  const podeDetalhe = !!tela('colab'); // o detalhe do líder no servidor exige a tela 'colab'
+  const rows = (l || []).map(function (t) {
+    const marca = podeDetalhe ? ' class="clk" data-det="lider" data-chave="' + esc(t.lider) + '"' : '';
+    return '<tr' + marca + '>' + posLider(t, min) + '<td>' + esc(t.lider) + '</td><td class="num" data-v="' + t.media + '">' + pc(t.media) + '</td><td class="num" data-v="' + t.pctConf + '">' + pc(t.pctConf) + '</td><td class="num" data-v="' + t.n + '">' + t.n + '</td><td class="num" data-v="' + t.colabs + '">' + t.colabs + '</td></tr>';
+  }).join('');
+  return '<div class="card" id="rank-lid"><div class="hd"><b>Ranking de líderes</b><span class="muted">' + esc(tpl(tr('Ordenado pela nota média das auditorias da equipe. Equipes com menos de {0} auditorias ficam no fim.'), [min])) + '</span></div>' +
+    (rows ? '<div class="scroll"><table data-sort><thead><tr><th class="num" data-s="n">Posição</th><th data-s="t">Líder</th><th class="num" data-s="n">Nota média</th><th class="num" data-s="n">Auditorias conformes (%)</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Colaboradores auditados</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : vz(tr('Nenhum líder com auditorias no período.'))) + '</div>';
+}
 function drawGeral(el, d) {
   const A = d.A, B = d.B, pctDe = function (x, n) { return x.total ? Math.round(n / x.total * 1000) / 10 : 0; };
   const confA = pctDe(A, A.conf), confB = pctDe(B, B.conf), obsA = pctDe(A, A.obs), obsB = pctDe(B, B.obs), badA = pctDe(A, A.bad), badB = pctDe(B, B.bad);
@@ -2227,17 +2272,19 @@ function drawGeral(el, d) {
     '<div class="card hero"><div class="hero-l"><small>Nota média</small><b class="' + tom + '">' + pc(A.total ? A.media : null) + '</b><div class="hero-m"><span class="muted">' + esc(tpl('Meta de {0}%', [d.media])) + '</span>' + dist + '</div>' + cmp + '</div>' +
     '<div class="hero-r"><div class="hd"><b>Evolução semanal da nota média</b><span class="muted">linhas: corte ' + d.corte + '% e média ' + d.media + '%</span></div><div class="chartbox sm"><canvas id="g0"></canvas></div></div></div>' +
     '<div class="kpis k6">' + k + '</div>' +
-    '<div class="cols"><div class="card"><div class="hd"><b>Situação por processo</b><span class="muted">100% = auditorias do processo (n no rótulo)</span></div><div class="chartbox"><canvas id="g1"></canvas></div></div>' +
-    '<div class="card"><div class="hd"><b>Situação por turno</b><span class="muted">100% = auditorias do turno (n no rótulo)</span></div><div class="chartbox"><canvas id="g2"></canvas></div></div></div>' +
+    '<div class="cols"><div class="card"><div class="hd"><b>Situação por processo</b><span class="muted">' + esc(tr('Cada barra soma 100% das auditorias do processo. Embaixo, quantas auditorias foram feitas.')) + '</span></div><div class="chartbox"><canvas id="g1"></canvas></div></div>' +
+    '<div class="card"><div class="hd"><b>Situação por turno</b><span class="muted">' + esc(tr('Cada barra soma 100% das auditorias do turno. Embaixo, quantas auditorias foram feitas.')) + '</span></div><div class="chartbox"><canvas id="g2"></canvas></div></div></div>' +
     '<div class="cols"><div class="card"><div class="hd"><b>Auditorias por semana e situação</b></div><div class="chartbox"><canvas id="g3"></canvas></div></div>' +
     '<div class="card"><div class="hd"><b>Nota média por processo</b><span class="muted">linhas: corte ' + d.corte + '% e média ' + d.media + '%</span></div><div class="chartbox"><canvas id="g4"></canvas></div></div></div>' +
     '<div class="cols"><div class="card"><div class="hd"><b>Maiores ofensores</b><span class="muted">taxa de falha = auditorias com a falha / auditorias do processo</span></div><div class="scroll"><table data-sort><thead><tr><th data-s="t">Sub-processo</th><th class="num" data-s="n">Taxa de falha</th><th class="num">Variação</th><th>Onde mais ocorre</th></tr></thead><tbody>' + of + '</tbody></table></div></div>' +
-    '<div class="card"><div class="hd"><b>Insights</b>' + (ir ? '<span class="muted">clique para ver as auditorias</span>' : '') + '</div><ul class="ins">' + ins + '</ul></div></div>';
+    '<div class="card"><div class="hd"><b>Insights</b>' + (ir ? '<span class="muted">clique para ver as auditorias</span>' : '') + '</div><ul class="ins">' + ins + '</ul></div></div>' +
+    rankingLideres(d.lideres, d.minLider || 5);
+  const rotuloN = function (n) { return n === 1 ? tr('1 auditoria') : tpl(tr('{0} auditorias'), [n]); };
   const pct100 = function (id, labels, X, nomeDe) {
     const tot = labels.map(function (l) { return X[l] ? X[l].n : 0; }), cont = [labels.map(function (l) { return X[l] ? X[l].v : 0; }), labels.map(function (l) { return X[l] ? X[l].o : 0; }), labels.map(function (l) { return X[l] ? X[l].r : 0; })];
     const p = function (a) { return a.map(function (v, i) { return tot[i] ? Math.round(v / tot[i] * 1000) / 10 : 0; }); };
     const nm = ['Conforme', 'Em observação', 'Inconforme'], cor = [COR.verde, COR.observacao, COR.vermelho];
-    mkChart(id, { type: 'bar', data: { labels: labels.map(function (l, i) { return [nomeDe ? nomeDe(l) : l, 'n=' + tot[i]]; }), datasets: cont.map(function (c, j) { return { label: nm[j], backgroundColor: cor[j], data: p(c), stack: 's', counts: c }; }) },
+    mkChart(id, { type: 'bar', data: { labels: labels.map(function (l, i) { return [nomeDe ? nomeDe(l) : l, rotuloN(tot[i])]; }), datasets: cont.map(function (c, j) { return { label: nm[j], backgroundColor: cor[j], data: p(c), stack: 's', counts: c }; }) },
       options: { scales: { x: { stacked: true }, y: { stacked: true, min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } } },
         plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + c.dataset.counts[c.dataIndex] + ' (' + String(c.parsed.y).replace('.', ',') + '%)'; } } } } } });
   };
@@ -2510,13 +2557,13 @@ function drawColab(el, d) {
       '<td>' + (ir ? '<button type="button" class="btn sm" data-go="' + esc(JSON.stringify({ colaborador: c.nome })) + '">Ver auditorias</button>' : '') + '</td></tr>';
   }).join('') || '<tr><td colspan="9" class="muted">Nenhum colaborador auditado com estes filtros.</td></tr>';
   const eq = d.times.map(function (t) {
-    return '<tr class="clk" data-det="lider" data-chave="' + esc(t.lider) + '"><td>Time ' + esc(t.lider) + '</td><td class="num">' + t.colabs + '</td><td class="num" data-v="' + t.n + '">' + t.n + '</td><td class="num" data-v="' + t.media + '">' + pc(t.media) + '</td><td>' + stk(t) + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="muted">Nenhuma equipe com auditorias.</td></tr>';
+    return '<tr class="clk" data-det="lider" data-chave="' + esc(t.lider) + '">' + posLider(t, d.minLider || 5) + '<td>Time ' + esc(t.lider) + '</td><td class="num">' + t.colabs + '</td><td class="num" data-v="' + t.n + '">' + t.n + '</td><td class="num" data-v="' + t.media + '">' + pc(t.media) + '</td><td>' + stk(t) + '</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="muted">Nenhuma equipe com auditorias.</td></tr>';
   const sem = d.semAuditoria.length ? '<div class="card"><div class="hd"><b>Sem auditoria no período</b><span class="muted">' + d.totalSem + ' colaborador(es) ativo(s)' + (d.totalSem > d.semAuditoria.length ? ' (mostrando ' + d.semAuditoria.length + ')' : '') + '</span></div><div class="scroll"><table><thead><tr><th>Colaborador</th><th>Líder</th><th>Turno</th></tr></thead><tbody>' +
     d.semAuditoria.map(function (s) { return '<tr><td>' + esc(s.nome) + '</td><td>' + esc(s.lider || '—') + '</td><td>' + esc(s.turno || '—') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '';
   const colabs = d.semNomes ? aviso('Seu perfil não exibe nomes de colaboradores. As equipes continuam disponíveis.') :
     '<div class="card"><div class="toolbar"><b>Colaboradores</b><input type="search" data-busca placeholder="Buscar colaborador…" aria-label="Buscar colaborador"><span class="muted">' + esc(tpl('Ordem: pior nota entre quem tem {0} ou mais auditorias; quem tem menos vem depois.', [d.pouco])) + '</span></div><div class="scroll"><table data-sort><thead><tr><th data-s="t">Colaborador</th><th data-s="t">Líder</th><th data-s="t">Turno</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Nota média</th><th>Resultado</th><th data-s="n">Tendência</th><th data-s="t">Última auditoria</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' + sem;
-  el.innerHTML = '<div class="card"><div class="hd"><b>Equipes</b></div><div class="scroll"><table data-sort><thead><tr><th data-s="t">Time</th><th class="num" data-s="n">Colaboradores auditados</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Nota média</th><th>Resultado</th></tr></thead><tbody>' + eq + '</tbody></table></div></div>' + colabs;
+  el.innerHTML = '<div class="card"><div class="hd"><b>Equipes</b></div><div class="scroll"><table data-sort><thead><tr><th class="num" data-s="n">Posição</th><th data-s="t">Time</th><th class="num" data-s="n">Colaboradores auditados</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Nota média</th><th>Resultado</th></tr></thead><tbody>' + eq + '</tbody></table></div></div>' + colabs;
 }
 
 /* ----- Tendência ----- */
@@ -2677,6 +2724,8 @@ async function bannerMetas() {
   const risco = ativas.filter(function (m) { return m.status === 'em_risco'; }).length;
   b.innerHTML = '<div class="note' + (risco ? ' warn' : '') + '" style="margin-bottom:12px">' + ic('target', 16) + '<span>Você tem ' + ativas.length + ' meta(s) em andamento' + (risco ? ', ' + risco + ' em risco' : ', todas no ritmo') + '. <a href="#" data-vai="minhas">Ver minhas metas</a></span></div>';
 }
+/** v11.2: meta em aberto = vigente e não cumprida; a de rotina, com hoje (ou a semana) pendente. Mesma regra do servidor (metaEmAberto_). */
+function metaEmAberto(m) { return m.rotina ? m.hoje.status === 'pendente' : m.status === 'no_ritmo' || m.status === 'em_risco'; }
 async function loadMinhas() {
   const el = $('#v-minhas'); el.innerHTML = '<div class="card">' + skel(5) + '</div>';
   let ms, pg; try { const r = await Promise.all([rpc('minhasMetas'), rpc('minhasMetasLider')]); ms = r[0]; pg = r[1]; } catch (e) { el.innerHTML = '<div class="card">Não foi possível carregar suas metas.</div>'; return; }
@@ -2688,7 +2737,10 @@ async function loadMinhas() {
       '<div class="meta-t"><span class="nm"><b>' + m.feito + '</b> ' + esc(tr('de')) + ' ' + m.qtd + '</span>' + meter(p, m.status) + '<span class="num">' + Math.round(p) + '%</span></div></div>';
   }).join('');
   const antes = prog ? '<div class="sect">' + esc(tr('Programadas pela liderança')) + '</div>' + prog : '';
-  if (S.metasNovas > 0 || pg.some(function (m) { return m.nova; })) { rpc('marcarMetasVistas').then(function () { S.metasNovas = 0; renderNav(); }).catch(function () { /* o contador volta no próximo ciclo */ }); }
+  if (pg.some(function (m) { return m.nova; })) rpc('marcarMetasVistas').catch(function () { /* a etiqueta Nova volta na próxima abertura */ });
+  // v11.2: o selo do menu é o número de metas em aberto; abrir a tela não o apaga, só cumprir a meta
+  const abertas = ms.concat(pg).filter(metaEmAberto).length;
+  if (abertas !== S.metasNovas) { S.metasNovas = abertas; renderNav(); }
   el.innerHTML = antes + (prog && ms.length ? '<div class="sect">' + esc(tr('Metas individuais')) + '</div>' : '') + ms.map(function (m) {
     if (m.rotina) return cartaoRotina(m);
     const p = Math.min(100, m.feito / m.qtd * 100);
@@ -2824,6 +2876,37 @@ function optsEst(tipo, sel) {
     return '<option value="' + esc(e.Identificador) + '" ' + (e.Identificador === sel ? 'selected' : '') + '>' + esc(e.Identificador + (t ? ' — ' + t : '')) + '</option>';
   }).join('') + (sel && !lista.some(function (e) { return e.Identificador === sel; }) ? '<option value="' + esc(sel) + '" selected>' + esc(sel) + '</option>' : '');
 }
+/* ---------- ajuda por pergunta (v11.4) ---------- */
+/** Número da pergunta na ordem em que aparece na tela (grupos por sub-processo). */
+function numerarPerguntas(g) {
+  const n = {}; let k = 0;
+  Object.keys(g).forEach(function (s) { g[s].forEach(function (i) { n[i._row] = ++k; }); });
+  return n;
+}
+/** Texto de ajuda no idioma do usuário; vazio no idioma cai para o português. O número do procedimento não tem tradução. */
+function textoAjuda(r, campo) {
+  const t = campo === 'Num_Procedimento' ? '' : (LANG === 'en' ? r[campo + '_EN'] : LANG === 'es' ? r[campo + '_ES'] : '');
+  return String(t || r[campo] || '').trim();
+}
+const CAMPOS_AJUDA = [['Como_Auditar', 'Como auditar'], ['Padrao_Correto', 'Qual é o correto'], ['Num_Procedimento', 'Nº do procedimento']];
+function temAjuda(r) { return CAMPOS_AJUDA.some(function (c) { return textoAjuda(r, c[0]) !== ''; }); }
+function botaoAjuda(r, n) {
+  if (!temAjuda(r)) return '';
+  return ' <button type="button" class="btn sm aj-btn" data-ajuda="' + esc(r._row) + '" data-n="' + esc(n) + '" aria-haspopup="dialog" aria-label="' + esc(tpl(tr('Ajuda da pergunta {0}'), [n])) + '">' + esc(tr('Ajuda')) + '</button>';
+}
+function abrirAjuda(row, n) {
+  const r = perg(S.F.processo).find(function (x) { return String(x._row) === String(row); }); if (!r) return;
+  const blocos = CAMPOS_AJUDA.filter(function (c) { return textoAjuda(r, c[0]) !== ''; }).map(function (c) {
+    return '<section class="aj-bl"><h3>' + esc(tr(c[1])) + '</h3><p data-nt>' + esc(textoAjuda(r, c[0])) + '</p></section>';
+  }).join('');
+  modal('<div class="mhd"><h2 id="modalT">' + esc(tpl(tr('Ajuda da pergunta {0}'), [n])) + '</h2><button type="button" class="btn ico" data-fechar aria-label="' + esc(tr('Fechar')) + '">' + ic('x', 16) + '</button></div>' +
+    '<p class="muted" data-nt>' + esc(descItem(r)) + '</p>' + blocos, '#v-form [data-ajuda="' + row + '"]');
+}
+document.addEventListener('click', function (e) {
+  const b = e.target.closest && e.target.closest('[data-ajuda]');
+  if (!b || !S.F || S.v !== 'form') return;
+  abrirAjuda(b.dataset.ajuda, b.dataset.n);
+});
 function renderForm(rolar) {
   const F = S.F; if (!F) return;
   if (!S.procs.length) { $('#v-form').innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados para auditoria.') + '</div>'; return; }
@@ -2834,7 +2917,7 @@ function renderForm(rolar) {
   const est = tipo ? estr(tipo).find(function (e) { return e.Identificador === F.doca; }) : null;
   const disp = colabs().filter(function (p) { return (tipo || mu || !F.lider || p.Lider === F.lider) && F.colaboradores.indexOf(p.Nome) < 0; });
   const g = {}; itens.forEach(function (i) { (g[i.ID_Subprocesso] = g[i.ID_Subprocesso] || []).push(i); });
-  const procF = F.processo;
+  const procF = F.processo, numPerg = numerarPerguntas(g);
   const rb = function (i, v, t) {
     const cur = F.resp[i._row], on = (v === '1' && cur === true) || (v === '0' && cur === false) || (v === 'na' && cur === 'na');
     return '<label><input type="radio" name="q' + i._row + '" data-q="' + i._row + '" value="' + v + '" ' + (on ? 'checked' : '') + '><span>' + t + '</span></label>';
@@ -2862,7 +2945,7 @@ function renderForm(rolar) {
     '<div class="card">' + (E.itens ? '<div class="alert">' + ic('alert', 16) + '<span>' + esc(E.itens) + '</span></div>' : '') +
     (Object.keys(g).map(function (k) {
       return '<div class="sub">' + esc(nomeSub(procF, k)) + '</div>' + g[k].map(function (i) {
-        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span class="it-t">' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
+        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span class="it-t">' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + botaoAjuda(i, numPerg[i._row]) + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
       }).join('');
     }).join('') || '<p>Nenhum item cadastrado para este processo.</p>') +
     '<label style="margin-top:12px">Observações (máx. 500)<textarea data-f="obs" rows="3" class="' + inv('obs') + '">' + esc(F.obs) + '</textarea>' + em('obs') + '</label></div>' +
@@ -3053,7 +3136,10 @@ document.addEventListener('input', function (e) {
 const SCH = {
   Cad_Estrutura: [['Tipo', ['Doca', 'Cluster'], 1, 'Tipo'], ['Identificador', 'text', 1, 'Identificador (ex: A-10)'], ['Cor', 'COR', 1, 'Cor'], ['Simbolo', 'SIMB', 1, 'Símbolo'], ['Lider_Padrao', 'LIDER', 0, 'Líder padrão'], ['Turno_Padrao', 'TURNO', 0, 'Turno padrão']],
   Cad_Pessoas: [['Nome', 'text', 1, 'Nome'], ['Cargo', ['Líder', 'Colaborador'], 1, 'Cargo'], ['Turno', 'TURNO', 1, 'Turno'], ['Lider', 'LIDER', 0, 'Líder (obrigatório p/ colaborador)'], ['Status_Ativo', ['Sim', 'Não'], 1, 'Ativo']],
-  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Peso: Crítico (Sim) ou Importante (Não)'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)']]
+  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Peso: Crítico (Sim) ou Importante (Não)'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)'],
+    ['Como_Auditar', 'area', 0, 'Como auditar (opcional)', 1000], ['Como_Auditar_EN', 'area', 0, 'Como auditar em inglês (opcional)', 1000], ['Como_Auditar_ES', 'area', 0, 'Como auditar em espanhol (opcional)', 1000],
+    ['Padrao_Correto', 'area', 0, 'Qual é o correto (opcional)', 1000], ['Padrao_Correto_EN', 'area', 0, 'Qual é o correto em inglês (opcional)', 1000], ['Padrao_Correto_ES', 'area', 0, 'Qual é o correto em espanhol (opcional)', 1000],
+    ['Num_Procedimento', 'text', 0, 'Nº do procedimento (opcional)', 60]]
 };
 /** Feedback imediato: só Site Leader e Admin (permissão de obrigações) veem e definem o campo; o servidor também não o envia aos outros. */
 function campoCadVisivel(c) { return c[0] !== 'Feedback_Imediato'; } // v11: a marcação foi unificada no Crítico e saiu da tela
@@ -3065,7 +3151,8 @@ const abasCad = function () { return Object.keys(SCH).filter(function (k) { retu
 function campoCad(c, val) {
   const n = c[0], t = c[1], v = val == null ? '' : val;
   let h;
-  if (t === 'text') h = '<input data-c="' + n + '" value="' + esc(v) + '" maxlength="120">';
+  if (t === 'text') h = '<input data-c="' + n + '" value="' + esc(v) + '" maxlength="' + (c[4] || 120) + '">';
+  else if (t === 'area') h = '<textarea data-c="' + n + '" rows="3" maxlength="' + (c[4] || 1000) + '">' + esc(v) + '</textarea>';
   else if (t === 'COR' || t === 'SIMB') {
     const arr = t === 'COR' ? S.visual.cores : S.visual.simbolos;
     h = '<select data-c="' + n + '"><option value="">Selecione…</option>' + arr.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
@@ -3863,11 +3950,11 @@ function aplicarPend(n) {
   if (!S.busy && $('#modal').classList.contains('hidden') && (S.v === 'autorizar' || (S.v === 'acessos' && S.acTab === 'autorizar'))) recarregarFila();
   else if (S.v === 'acessos' && S.ac) atualizarSeloAcessos(); // só o selo: não apaga formulário nem edição em curso
 }
-/** Novo número de metas novas. */
+/** Novo número de metas em aberto (v11.2; antes, metas novas). */
 function aplicarMetasNovas(n) {
   if (typeof n !== 'number' || !tela('minhas') || n === S.metasNovas) return;
   S.metasNovas = n; renderNav();
-  if (S.v === 'minhas' && !S.busy && $('#modal').classList.contains('hidden')) loadMinhas(); // quem já está na tela vê a meta nova na hora
+  if (S.v === 'minhas' && !S.busy && $('#modal').classList.contains('hidden')) loadMinhas(); // quem já está na tela vê a mudança na hora
 }
 /** Gatilho agendado faltando (R10): selo no menu da rota cfg, só para quem gere o relatório por e-mail. */
 function aplicarGatilhosFalta(v) {

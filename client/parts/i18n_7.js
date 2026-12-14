@@ -28,8 +28,6 @@ DICT.push(
   ['Evolução semanal da nota média', 'Weekly average score trend', 'Evolución semanal de la nota promedio'],
   ['Auditorias com item crítico reprovado', 'Audits with a failed critical item', 'Auditorías con ítem crítico reprobado'],
   ['Auditorias por semana e situação', 'Audits per week and status', 'Auditorías por semana y situación'],
-  ['100% = auditorias do processo (n no rótulo)', '100% = audits of the process (n in the label)', '100% = auditorías del proceso (n en la etiqueta)'],
-  ['100% = auditorias do turno (n no rótulo)', '100% = audits of the shift (n in the label)', '100% = auditorías del turno (n en la etiqueta)'],
   ['taxa de falha = auditorias com a falha / auditorias do processo', 'failure rate = audits with the failure / audits of the process', 'tasa de falla = auditorías con la falla / auditorías del proceso'],
   ['Taxa de falha', 'Failure rate', 'Tasa de falla'],
   ['Variação', 'Change', 'Variación'],

@@ -60,7 +60,7 @@ function tr(s) {
 }
 
 function traduzirNo(n) {
-  const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
+  const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || (p.closest && p.closest('[data-nt]'))) return; // data-nt: texto vindo de dados, nunca traduzido
   const atual = n.data; let o = origNo.get(n);
   if (o === undefined || ultNo.get(n) !== atual) { o = atual; origNo.set(n, o); }
   if (p.nodeName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.textContent === atual ? o : p.value);

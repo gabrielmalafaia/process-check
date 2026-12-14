@@ -48,13 +48,13 @@ const badge = (t) => { const b = t.$('#nav button[data-v="minhas"] .badge-n'); r
     eq(String(linhas(A)[0][13]), 'Cancelada'); ok(!t.$('[data-pg-cancel]'), 'saiu das ativas');
     await t.click('[data-pl-f="cancelada"]'); ok(/Cancelada/.test(t.$('#plLista-metas table').textContent)); ok(!t.$('[data-pg-cancel]')); eq(t.erros, []);
   });
-  await TA('o líder vê o contador no menu, abre Minhas metas, vê a meta como Nova e o contador zera (no servidor também)', async () => {
+  await TA('o líder vê o contador no menu, abre Minhas metas, vê a meta como Nova e o contador continua enquanto a meta está em aberto (v11.2)', async () => {
     const A = cen(); const sl = await abrir(A, 'sl@x.com'); await sl.nav('programacao');
     sl.set('#pgEmail', 'carlosa@x.com'); await sl.click('#pgSalvar'); await sl.idle();
     const t = await abrir(A, 'carlosa@x.com');
-    eq(badge(t), '1'); ok(/nova\(s\)/.test(t.$('#nav button[data-v="minhas"]').getAttribute('aria-label')), 'aria-label com texto');
+    eq(badge(t), '1'); ok(/em aberto/.test(t.$('#nav button[data-v="minhas"]').getAttribute('aria-label')), 'aria-label com texto');
     await t.nav('minhas'); ok(/Programadas pela liderança/.test(t.$('#v-minhas').textContent) && /Nova/.test(t.$('#v-minhas').textContent));
-    eq(badge(t), '', 'contador some'); eq(A.call('contarMetasNovas'), 0); eq(t.erros, []);
+    eq(badge(t), '1', 'meta em aberto continua no selo'); eq(A.call('contarMetasNovas'), 1); eq(t.erros, []);
   });
   await TA('a consulta silenciosa atualiza o contador sem recarregar a tela', async () => {
     const A = cen(); const t = await abrir(A, 'carlosa@x.com', { poll: 40 }); eq(badge(t), '');
@@ -85,7 +85,7 @@ const badge = (t) => { const b = t.$('#nav button[data-v="minhas"] .badge-n'); r
   });
   await TA('rótulo do contador no menu em inglês e espanhol', async () => {
     const A = cen(); const sl = await abrir(A, 'sl@x.com'); await sl.nav('programacao'); sl.set('#pgEmail', 'carlosa@x.com'); await sl.click('#pgSalvar'); await sl.idle();
-    const en = await abrir(A, 'carlosa@x.com', { lang: 'en' }); ok(/Minhas metas|My goals/.test(en.$('#nav button[data-v="minhas"]').getAttribute('aria-label'))); ok(/1 new/.test(en.$('#nav button[data-v="minhas"]').getAttribute('aria-label')), en.$('#nav button[data-v="minhas"]').getAttribute('aria-label'));
+    const en = await abrir(A, 'carlosa@x.com', { lang: 'en' }); ok(/Minhas metas|My goals/.test(en.$('#nav button[data-v="minhas"]').getAttribute('aria-label'))); ok(/1 open/.test(en.$('#nav button[data-v="minhas"]').getAttribute('aria-label')), en.$('#nav button[data-v="minhas"]').getAttribute('aria-label'));
   });
   await TA('Programação em inglês e espanhol', async () => {
     const A = cen();

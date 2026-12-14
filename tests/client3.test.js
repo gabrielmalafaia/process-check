@@ -30,7 +30,10 @@ const usuario = (A, email, nome, p) => A.ctx.anexar_('Cad_Usuarios', [email, nom
   await TA('Visão Geral v7: barras 100% com n no rótulo e tooltip com a contagem', async () => {
     const t = await abrir(A, 'sl@x.com'); await t.nav('geral');
     const g = t.graficos.find(x => x.id === 'g1').cfg;
-    ok(g.data.labels.every(l => Array.isArray(l) && /^n=\d+$/.test(l[1])), JSON.stringify(g.data.labels));
+    ok(g.data.labels.every(l => Array.isArray(l) && /^(1 auditoria|\d+ auditorias)$/.test(l[1])), JSON.stringify(g.data.labels));
+    const ten = await abrir(A, 'sl@x.com', { lang: 'en' }); await ten.nav('geral');
+    const gen = ten.graficos.find(x => x.id === 'g1').cfg;
+    ok(gen.data.labels.every(l => Array.isArray(l) && /^(1 audit|\d+ audits)$/.test(l[1])), JSON.stringify(gen.data.labels));
     eq(g.options.scales.y.max, 100);
     const somas = g.data.labels.map((_, i) => g.data.datasets.reduce((s, d) => s + d.data[i], 0)); somas.forEach(x => ok(Math.abs(x - 100) < 0.3, String(x)));
     ok(typeof g.options.plugins.tooltip.callbacks.label === 'function');

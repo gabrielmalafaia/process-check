@@ -55,7 +55,7 @@ DICT.push(
   ['Metas individuais', 'Individual goals', 'Metas individuales'],
   ['Nova', 'New', 'Nueva'],
   ['Ações', 'Actions', 'Acciones'],
-  ['{0}: {1} nova(s)', '{0}: {1} new', '{0}: {1} nueva(s)'],
+  ['{0}: {1} em aberto', '{0}: {1} open', '{0}: {1} pendiente(s)'],
   ['{0}: {1} pendente(s)', '{0}: {1} pending', '{0}: {1} pendiente(s)'],
   ['Confirmar o cancelamento da meta de {0}', 'Confirm cancelling the goal of {0}', 'Confirmar la cancelación de la meta de {0}'],
   ['Clique de novo para confirmar o cancelamento.', 'Click again to confirm the cancellation.', 'Haga clic de nuevo para confirmar la cancelación.'],

@@ -50,6 +50,8 @@ async function bannerMetas() {
   const risco = ativas.filter(function (m) { return m.status === 'em_risco'; }).length;
   b.innerHTML = '<div class="note' + (risco ? ' warn' : '') + '" style="margin-bottom:12px">' + ic('target', 16) + '<span>Você tem ' + ativas.length + ' meta(s) em andamento' + (risco ? ', ' + risco + ' em risco' : ', todas no ritmo') + '. <a href="#" data-vai="minhas">Ver minhas metas</a></span></div>';
 }
+/** v11.2: meta em aberto = vigente e não cumprida; a de rotina, com hoje (ou a semana) pendente. Mesma regra do servidor (metaEmAberto_). */
+function metaEmAberto(m) { return m.rotina ? m.hoje.status === 'pendente' : m.status === 'no_ritmo' || m.status === 'em_risco'; }
 async function loadMinhas() {
   const el = $('#v-minhas'); el.innerHTML = '<div class="card">' + skel(5) + '</div>';
   let ms, pg; try { const r = await Promise.all([rpc('minhasMetas'), rpc('minhasMetasLider')]); ms = r[0]; pg = r[1]; } catch (e) { el.innerHTML = '<div class="card">Não foi possível carregar suas metas.</div>'; return; }
@@ -61,7 +63,10 @@ async function loadMinhas() {
       '<div class="meta-t"><span class="nm"><b>' + m.feito + '</b> ' + esc(tr('de')) + ' ' + m.qtd + '</span>' + meter(p, m.status) + '<span class="num">' + Math.round(p) + '%</span></div></div>';
   }).join('');
   const antes = prog ? '<div class="sect">' + esc(tr('Programadas pela liderança')) + '</div>' + prog : '';
-  if (S.metasNovas > 0 || pg.some(function (m) { return m.nova; })) { rpc('marcarMetasVistas').then(function () { S.metasNovas = 0; renderNav(); }).catch(function () { /* o contador volta no próximo ciclo */ }); }
+  if (pg.some(function (m) { return m.nova; })) rpc('marcarMetasVistas').catch(function () { /* a etiqueta Nova volta na próxima abertura */ });
+  // v11.2: o selo do menu é o número de metas em aberto; abrir a tela não o apaga, só cumprir a meta
+  const abertas = ms.concat(pg).filter(metaEmAberto).length;
+  if (abertas !== S.metasNovas) { S.metasNovas = abertas; renderNav(); }
   el.innerHTML = antes + (prog && ms.length ? '<div class="sect">' + esc(tr('Metas individuais')) + '</div>' : '') + ms.map(function (m) {
     if (m.rotina) return cartaoRotina(m);
     const p = Math.min(100, m.feito / m.qtd * 100);
@@ -197,6 +202,37 @@ function optsEst(tipo, sel) {
     return '<option value="' + esc(e.Identificador) + '" ' + (e.Identificador === sel ? 'selected' : '') + '>' + esc(e.Identificador + (t ? ' — ' + t : '')) + '</option>';
   }).join('') + (sel && !lista.some(function (e) { return e.Identificador === sel; }) ? '<option value="' + esc(sel) + '" selected>' + esc(sel) + '</option>' : '');
 }
+/* ---------- ajuda por pergunta (v11.4) ---------- */
+/** Número da pergunta na ordem em que aparece na tela (grupos por sub-processo). */
+function numerarPerguntas(g) {
+  const n = {}; let k = 0;
+  Object.keys(g).forEach(function (s) { g[s].forEach(function (i) { n[i._row] = ++k; }); });
+  return n;
+}
+/** Texto de ajuda no idioma do usuário; vazio no idioma cai para o português. O número do procedimento não tem tradução. */
+function textoAjuda(r, campo) {
+  const t = campo === 'Num_Procedimento' ? '' : (LANG === 'en' ? r[campo + '_EN'] : LANG === 'es' ? r[campo + '_ES'] : '');
+  return String(t || r[campo] || '').trim();
+}
+const CAMPOS_AJUDA = [['Como_Auditar', 'Como auditar'], ['Padrao_Correto', 'Qual é o correto'], ['Num_Procedimento', 'Nº do procedimento']];
+function temAjuda(r) { return CAMPOS_AJUDA.some(function (c) { return textoAjuda(r, c[0]) !== ''; }); }
+function botaoAjuda(r, n) {
+  if (!temAjuda(r)) return '';
+  return ' <button type="button" class="btn sm aj-btn" data-ajuda="' + esc(r._row) + '" data-n="' + esc(n) + '" aria-haspopup="dialog" aria-label="' + esc(tpl(tr('Ajuda da pergunta {0}'), [n])) + '">' + esc(tr('Ajuda')) + '</button>';
+}
+function abrirAjuda(row, n) {
+  const r = perg(S.F.processo).find(function (x) { return String(x._row) === String(row); }); if (!r) return;
+  const blocos = CAMPOS_AJUDA.filter(function (c) { return textoAjuda(r, c[0]) !== ''; }).map(function (c) {
+    return '<section class="aj-bl"><h3>' + esc(tr(c[1])) + '</h3><p data-nt>' + esc(textoAjuda(r, c[0])) + '</p></section>';
+  }).join('');
+  modal('<div class="mhd"><h2 id="modalT">' + esc(tpl(tr('Ajuda da pergunta {0}'), [n])) + '</h2><button type="button" class="btn ico" data-fechar aria-label="' + esc(tr('Fechar')) + '">' + ic('x', 16) + '</button></div>' +
+    '<p class="muted" data-nt>' + esc(descItem(r)) + '</p>' + blocos, '#v-form [data-ajuda="' + row + '"]');
+}
+document.addEventListener('click', function (e) {
+  const b = e.target.closest && e.target.closest('[data-ajuda]');
+  if (!b || !S.F || S.v !== 'form') return;
+  abrirAjuda(b.dataset.ajuda, b.dataset.n);
+});
 function renderForm(rolar) {
   const F = S.F; if (!F) return;
   if (!S.procs.length) { $('#v-form').innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados para auditoria.') + '</div>'; return; }
@@ -207,7 +243,7 @@ function renderForm(rolar) {
   const est = tipo ? estr(tipo).find(function (e) { return e.Identificador === F.doca; }) : null;
   const disp = colabs().filter(function (p) { return (tipo || mu || !F.lider || p.Lider === F.lider) && F.colaboradores.indexOf(p.Nome) < 0; });
   const g = {}; itens.forEach(function (i) { (g[i.ID_Subprocesso] = g[i.ID_Subprocesso] || []).push(i); });
-  const procF = F.processo;
+  const procF = F.processo, numPerg = numerarPerguntas(g);
   const rb = function (i, v, t) {
     const cur = F.resp[i._row], on = (v === '1' && cur === true) || (v === '0' && cur === false) || (v === 'na' && cur === 'na');
     return '<label><input type="radio" name="q' + i._row + '" data-q="' + i._row + '" value="' + v + '" ' + (on ? 'checked' : '') + '><span>' + t + '</span></label>';
@@ -235,7 +271,7 @@ function renderForm(rolar) {
     '<div class="card">' + (E.itens ? '<div class="alert">' + ic('alert', 16) + '<span>' + esc(E.itens) + '</span></div>' : '') +
     (Object.keys(g).map(function (k) {
       return '<div class="sub">' + esc(nomeSub(procF, k)) + '</div>' + g[k].map(function (i) {
-        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span class="it-t">' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
+        return '<div class="item ' + (F.faltam.indexOf(i._row) > -1 ? 'miss' : '') + '" data-item="' + i._row + '"><span class="it-t">' + esc(descItem(i)) + (i.Requisito_Critico === 'Sim' ? '<span class="crit">CRÍTICO</span>' : '') + botaoAjuda(i, numPerg[i._row]) + '</span><div class="rb">' + rb(i, '1', 'Conforme') + rb(i, '0', 'Não conforme') + rb(i, 'na', 'N/A') + '</div></div>';
       }).join('');
     }).join('') || '<p>Nenhum item cadastrado para este processo.</p>') +
     '<label style="margin-top:12px">Observações (máx. 500)<textarea data-f="obs" rows="3" class="' + inv('obs') + '">' + esc(F.obs) + '</textarea>' + em('obs') + '</label></div>' +
@@ -426,7 +462,10 @@ document.addEventListener('input', function (e) {
 const SCH = {
   Cad_Estrutura: [['Tipo', ['Doca', 'Cluster'], 1, 'Tipo'], ['Identificador', 'text', 1, 'Identificador (ex: A-10)'], ['Cor', 'COR', 1, 'Cor'], ['Simbolo', 'SIMB', 1, 'Símbolo'], ['Lider_Padrao', 'LIDER', 0, 'Líder padrão'], ['Turno_Padrao', 'TURNO', 0, 'Turno padrão']],
   Cad_Pessoas: [['Nome', 'text', 1, 'Nome'], ['Cargo', ['Líder', 'Colaborador'], 1, 'Cargo'], ['Turno', 'TURNO', 1, 'Turno'], ['Lider', 'LIDER', 0, 'Líder (obrigatório p/ colaborador)'], ['Status_Ativo', ['Sim', 'Não'], 1, 'Ativo']],
-  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Peso: Crítico (Sim) ou Importante (Não)'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)']]
+  Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Peso: Crítico (Sim) ou Importante (Não)'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)'],
+    ['Como_Auditar', 'area', 0, 'Como auditar (opcional)', 1000], ['Como_Auditar_EN', 'area', 0, 'Como auditar em inglês (opcional)', 1000], ['Como_Auditar_ES', 'area', 0, 'Como auditar em espanhol (opcional)', 1000],
+    ['Padrao_Correto', 'area', 0, 'Qual é o correto (opcional)', 1000], ['Padrao_Correto_EN', 'area', 0, 'Qual é o correto em inglês (opcional)', 1000], ['Padrao_Correto_ES', 'area', 0, 'Qual é o correto em espanhol (opcional)', 1000],
+    ['Num_Procedimento', 'text', 0, 'Nº do procedimento (opcional)', 60]]
 };
 /** Feedback imediato: só Site Leader e Admin (permissão de obrigações) veem e definem o campo; o servidor também não o envia aos outros. */
 function campoCadVisivel(c) { return c[0] !== 'Feedback_Imediato'; } // v11: a marcação foi unificada no Crítico e saiu da tela
@@ -438,7 +477,8 @@ const abasCad = function () { return Object.keys(SCH).filter(function (k) { retu
 function campoCad(c, val) {
   const n = c[0], t = c[1], v = val == null ? '' : val;
   let h;
-  if (t === 'text') h = '<input data-c="' + n + '" value="' + esc(v) + '" maxlength="120">';
+  if (t === 'text') h = '<input data-c="' + n + '" value="' + esc(v) + '" maxlength="' + (c[4] || 120) + '">';
+  else if (t === 'area') h = '<textarea data-c="' + n + '" rows="3" maxlength="' + (c[4] || 1000) + '">' + esc(v) + '</textarea>';
   else if (t === 'COR' || t === 'SIMB') {
     const arr = t === 'COR' ? S.visual.cores : S.visual.simbolos;
     h = '<select data-c="' + n + '"><option value="">Selecione…</option>' + arr.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';

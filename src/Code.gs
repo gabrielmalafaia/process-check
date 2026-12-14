@@ -36,7 +36,7 @@ const ABAS = {
   Cad_Perfis: ['Perfil', 'Descricao', 'Permissoes', 'Telas', 'Escopo', 'Sistema'],
   Cad_Estrutura: ['Tipo', 'Identificador', 'Cor_Simbolo', 'Lider_Padrao', 'Turno_Padrao', 'Hub'],
   Cad_Pessoas: ['Nome', 'Cargo', 'Turno', 'Status_Ativo', 'Lider', 'Hub'],
-  Cad_Processos_Perguntas: ['Processo', 'ID_Subprocesso', 'Descricao_Item', 'Requisito_Critico', 'Subprocesso_EN', 'Subprocesso_ES', 'Descricao_EN', 'Descricao_ES', 'Feedback_Imediato'],
+  Cad_Processos_Perguntas: ['Processo', 'ID_Subprocesso', 'Descricao_Item', 'Requisito_Critico', 'Subprocesso_EN', 'Subprocesso_ES', 'Descricao_EN', 'Descricao_ES', 'Feedback_Imediato', 'Como_Auditar', 'Padrao_Correto', 'Num_Procedimento', 'Como_Auditar_EN', 'Como_Auditar_ES', 'Padrao_Correto_EN', 'Padrao_Correto_ES'],
   Metas: ['ID_Meta', 'Tipo_Alvo', 'Alvo', 'Quantidade', 'Processos', 'Inicio', 'Fim', 'Descricao', 'Criada_Por', 'Criada_Em', 'Ativa', 'Hub', 'Frequencia', 'Modo', 'Dias_Semana'],
   Metas_Ajustes: ['ID_Ajuste', 'ID_Meta', 'Tipo', 'Email', 'De', 'Ate', 'Processos', 'Modo', 'Quantidade', 'Dias_Semana', 'Motivo', 'Criado_Por', 'Criado_Em', 'Hub'],
   Log_Permissoes: ['Timestamp', 'Responsavel', 'Acao', 'Alvo', 'Detalhe'],
@@ -59,7 +59,7 @@ const COLS_NOVAS = { Cad_Solicitacoes: 1, Cad_Processos_Perguntas: 1, Cad_Usuari
 const FREQS = ['Diario', 'Semanal', 'Mensal'];
 /** Colunas (1 = primeira) que são sempre TEXTO. Sem isso o Sheets converte "36" em número e "01" em 1 (perde o zero). */
 const TEXTO_COLS = {
-  Cad_Usuarios: [1, 2, 3, 4, 5], Cad_Perfis: [1, 2, 3, 4, 5, 6], Cad_Estrutura: [1, 2, 3, 4, 5, 6], Cad_Pessoas: [1, 2, 3, 4, 5, 6], Cad_Processos_Perguntas: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  Cad_Usuarios: [1, 2, 3, 4, 5], Cad_Perfis: [1, 2, 3, 4, 5, 6], Cad_Estrutura: [1, 2, 3, 4, 5, 6], Cad_Pessoas: [1, 2, 3, 4, 5, 6], Cad_Processos_Perguntas: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
   Auditorias_Historico: [2, 4, 5, 6, 7, 11, 13, 14, 15, 16], Auditorias_Rascunho: [2, 3, 4, 5, 7], Auditorias_Colaboradores: [1, 2, 3, 4, 5],
   Metas: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], Metas_Ajustes: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14], Log_Permissoes: [1, 2, 3, 4, 5], Cad_Solicitacoes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], Cad_Relatorio_Email: [1, 2, 3, 4, 5],
   Cad_Hubs: [1, 2, 3, 4], Log_Atividade: [1, 2, 3, 4, 5, 6, 7, 8], Log_Aceites: [1, 2, 3, 4, 5],
@@ -84,7 +84,7 @@ const ENUMS = {
   Status_Ativo: ['Sim', 'Não'], Tipo: ['Doca', 'Cluster'], Turno: TURNOS, Turno_Padrao: TURNOS,
   Cargo: ['Líder', 'Colaborador'], Requisito_Critico: ['Sim', 'Não'], Feedback_Imediato: ['Sim', 'Não'], Processo: PROCESSOS
 };
-const MAXLEN = { Descricao_Item: 300, ID_Subprocesso: 120, Descricao_EN: 300, Descricao_ES: 300, Subprocesso_EN: 120, Subprocesso_ES: 120 };
+const MAXLEN = { Descricao_Item: 300, ID_Subprocesso: 120, Descricao_EN: 300, Descricao_ES: 300, Subprocesso_EN: 120, Subprocesso_ES: 120, Como_Auditar: 1000, Padrao_Correto: 1000, Como_Auditar_EN: 1000, Como_Auditar_ES: 1000, Padrao_Correto_EN: 1000, Padrao_Correto_ES: 1000, Num_Procedimento: 60 };
 
 /* ---------- catálogo de telas, permissões e perfis ---------- */
 const TELAS = [

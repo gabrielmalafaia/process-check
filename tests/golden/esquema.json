@@ -75,7 +75,14 @@
    "Subprocesso_ES",
    "Descricao_EN",
    "Descricao_ES",
-   "Feedback_Imediato"
+   "Feedback_Imediato",
+   "Como_Auditar",
+   "Padrao_Correto",
+   "Num_Procedimento",
+   "Como_Auditar_EN",
+   "Como_Auditar_ES",
+   "Padrao_Correto_EN",
+   "Padrao_Correto_ES"
   ],
   "Metas": [
    "ID_Meta",
@@ -480,7 +487,14 @@
    6,
    7,
    8,
-   9
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ],
   "Auditorias_Historico": [
    2,

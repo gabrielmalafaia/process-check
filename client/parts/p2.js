@@ -37,6 +37,21 @@ function resumoExec(d) {
   if (A.pend) f.push(tpl('Unidades sem auditoria no período: {0}.', [A.pend]));
   return f;
 }
+/** Célula da posição no ranking de líderes: número, ou "poucas auditorias" (sem posição) para quem tem menos auditorias que o mínimo. */
+function posLider(t, min) {
+  if (t.pouca) return '<td class="num" data-v="999999" title="' + esc(tpl(tr('Menos de {0} auditorias: fica no fim, sem posição.'), [min])) + '"><span class="muted">' + esc(tr('poucas auditorias')) + '</span></td>';
+  const semPos = t.pos == null;
+  return '<td class="num" data-v="' + (semPos ? 999999 : t.pos) + '">' + (semPos ? '—' : t.pos) + '</td>';
+}
+function rankingLideres(l, min) {
+  const podeDetalhe = !!tela('colab'); // o detalhe do líder no servidor exige a tela 'colab'
+  const rows = (l || []).map(function (t) {
+    const marca = podeDetalhe ? ' class="clk" data-det="lider" data-chave="' + esc(t.lider) + '"' : '';
+    return '<tr' + marca + '>' + posLider(t, min) + '<td>' + esc(t.lider) + '</td><td class="num" data-v="' + t.media + '">' + pc(t.media) + '</td><td class="num" data-v="' + t.pctConf + '">' + pc(t.pctConf) + '</td><td class="num" data-v="' + t.n + '">' + t.n + '</td><td class="num" data-v="' + t.colabs + '">' + t.colabs + '</td></tr>';
+  }).join('');
+  return '<div class="card" id="rank-lid"><div class="hd"><b>Ranking de líderes</b><span class="muted">' + esc(tpl(tr('Ordenado pela nota média das auditorias da equipe. Equipes com menos de {0} auditorias ficam no fim.'), [min])) + '</span></div>' +
+    (rows ? '<div class="scroll"><table data-sort><thead><tr><th class="num" data-s="n">Posição</th><th data-s="t">Líder</th><th class="num" data-s="n">Nota média</th><th class="num" data-s="n">Auditorias conformes (%)</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Colaboradores auditados</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : vz(tr('Nenhum líder com auditorias no período.'))) + '</div>';
+}
 function drawGeral(el, d) {
   const A = d.A, B = d.B, pctDe = function (x, n) { return x.total ? Math.round(n / x.total * 1000) / 10 : 0; };
   const confA = pctDe(A, A.conf), confB = pctDe(B, B.conf), obsA = pctDe(A, A.obs), obsB = pctDe(B, B.obs), badA = pctDe(A, A.bad), badB = pctDe(B, B.bad);
@@ -69,17 +84,19 @@ function drawGeral(el, d) {
     '<div class="card hero"><div class="hero-l"><small>Nota média</small><b class="' + tom + '">' + pc(A.total ? A.media : null) + '</b><div class="hero-m"><span class="muted">' + esc(tpl('Meta de {0}%', [d.media])) + '</span>' + dist + '</div>' + cmp + '</div>' +
     '<div class="hero-r"><div class="hd"><b>Evolução semanal da nota média</b><span class="muted">linhas: corte ' + d.corte + '% e média ' + d.media + '%</span></div><div class="chartbox sm"><canvas id="g0"></canvas></div></div></div>' +
     '<div class="kpis k6">' + k + '</div>' +
-    '<div class="cols"><div class="card"><div class="hd"><b>Situação por processo</b><span class="muted">100% = auditorias do processo (n no rótulo)</span></div><div class="chartbox"><canvas id="g1"></canvas></div></div>' +
-    '<div class="card"><div class="hd"><b>Situação por turno</b><span class="muted">100% = auditorias do turno (n no rótulo)</span></div><div class="chartbox"><canvas id="g2"></canvas></div></div></div>' +
+    '<div class="cols"><div class="card"><div class="hd"><b>Situação por processo</b><span class="muted">' + esc(tr('Cada barra soma 100% das auditorias do processo. Embaixo, quantas auditorias foram feitas.')) + '</span></div><div class="chartbox"><canvas id="g1"></canvas></div></div>' +
+    '<div class="card"><div class="hd"><b>Situação por turno</b><span class="muted">' + esc(tr('Cada barra soma 100% das auditorias do turno. Embaixo, quantas auditorias foram feitas.')) + '</span></div><div class="chartbox"><canvas id="g2"></canvas></div></div></div>' +
     '<div class="cols"><div class="card"><div class="hd"><b>Auditorias por semana e situação</b></div><div class="chartbox"><canvas id="g3"></canvas></div></div>' +
     '<div class="card"><div class="hd"><b>Nota média por processo</b><span class="muted">linhas: corte ' + d.corte + '% e média ' + d.media + '%</span></div><div class="chartbox"><canvas id="g4"></canvas></div></div></div>' +
     '<div class="cols"><div class="card"><div class="hd"><b>Maiores ofensores</b><span class="muted">taxa de falha = auditorias com a falha / auditorias do processo</span></div><div class="scroll"><table data-sort><thead><tr><th data-s="t">Sub-processo</th><th class="num" data-s="n">Taxa de falha</th><th class="num">Variação</th><th>Onde mais ocorre</th></tr></thead><tbody>' + of + '</tbody></table></div></div>' +
-    '<div class="card"><div class="hd"><b>Insights</b>' + (ir ? '<span class="muted">clique para ver as auditorias</span>' : '') + '</div><ul class="ins">' + ins + '</ul></div></div>';
+    '<div class="card"><div class="hd"><b>Insights</b>' + (ir ? '<span class="muted">clique para ver as auditorias</span>' : '') + '</div><ul class="ins">' + ins + '</ul></div></div>' +
+    rankingLideres(d.lideres, d.minLider || 5);
+  const rotuloN = function (n) { return n === 1 ? tr('1 auditoria') : tpl(tr('{0} auditorias'), [n]); };
   const pct100 = function (id, labels, X, nomeDe) {
     const tot = labels.map(function (l) { return X[l] ? X[l].n : 0; }), cont = [labels.map(function (l) { return X[l] ? X[l].v : 0; }), labels.map(function (l) { return X[l] ? X[l].o : 0; }), labels.map(function (l) { return X[l] ? X[l].r : 0; })];
     const p = function (a) { return a.map(function (v, i) { return tot[i] ? Math.round(v / tot[i] * 1000) / 10 : 0; }); };
     const nm = ['Conforme', 'Em observação', 'Inconforme'], cor = [COR.verde, COR.observacao, COR.vermelho];
-    mkChart(id, { type: 'bar', data: { labels: labels.map(function (l, i) { return [nomeDe ? nomeDe(l) : l, 'n=' + tot[i]]; }), datasets: cont.map(function (c, j) { return { label: nm[j], backgroundColor: cor[j], data: p(c), stack: 's', counts: c }; }) },
+    mkChart(id, { type: 'bar', data: { labels: labels.map(function (l, i) { return [nomeDe ? nomeDe(l) : l, rotuloN(tot[i])]; }), datasets: cont.map(function (c, j) { return { label: nm[j], backgroundColor: cor[j], data: p(c), stack: 's', counts: c }; }) },
       options: { scales: { x: { stacked: true }, y: { stacked: true, min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } } },
         plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + c.dataset.counts[c.dataIndex] + ' (' + String(c.parsed.y).replace('.', ',') + '%)'; } } } } } });
   };
@@ -352,13 +369,13 @@ function drawColab(el, d) {
       '<td>' + (ir ? '<button type="button" class="btn sm" data-go="' + esc(JSON.stringify({ colaborador: c.nome })) + '">Ver auditorias</button>' : '') + '</td></tr>';
   }).join('') || '<tr><td colspan="9" class="muted">Nenhum colaborador auditado com estes filtros.</td></tr>';
   const eq = d.times.map(function (t) {
-    return '<tr class="clk" data-det="lider" data-chave="' + esc(t.lider) + '"><td>Time ' + esc(t.lider) + '</td><td class="num">' + t.colabs + '</td><td class="num" data-v="' + t.n + '">' + t.n + '</td><td class="num" data-v="' + t.media + '">' + pc(t.media) + '</td><td>' + stk(t) + '</td></tr>';
-  }).join('') || '<tr><td colspan="5" class="muted">Nenhuma equipe com auditorias.</td></tr>';
+    return '<tr class="clk" data-det="lider" data-chave="' + esc(t.lider) + '">' + posLider(t, d.minLider || 5) + '<td>Time ' + esc(t.lider) + '</td><td class="num">' + t.colabs + '</td><td class="num" data-v="' + t.n + '">' + t.n + '</td><td class="num" data-v="' + t.media + '">' + pc(t.media) + '</td><td>' + stk(t) + '</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="muted">Nenhuma equipe com auditorias.</td></tr>';
   const sem = d.semAuditoria.length ? '<div class="card"><div class="hd"><b>Sem auditoria no período</b><span class="muted">' + d.totalSem + ' colaborador(es) ativo(s)' + (d.totalSem > d.semAuditoria.length ? ' (mostrando ' + d.semAuditoria.length + ')' : '') + '</span></div><div class="scroll"><table><thead><tr><th>Colaborador</th><th>Líder</th><th>Turno</th></tr></thead><tbody>' +
     d.semAuditoria.map(function (s) { return '<tr><td>' + esc(s.nome) + '</td><td>' + esc(s.lider || '—') + '</td><td>' + esc(s.turno || '—') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '';
   const colabs = d.semNomes ? aviso('Seu perfil não exibe nomes de colaboradores. As equipes continuam disponíveis.') :
     '<div class="card"><div class="toolbar"><b>Colaboradores</b><input type="search" data-busca placeholder="Buscar colaborador…" aria-label="Buscar colaborador"><span class="muted">' + esc(tpl('Ordem: pior nota entre quem tem {0} ou mais auditorias; quem tem menos vem depois.', [d.pouco])) + '</span></div><div class="scroll"><table data-sort><thead><tr><th data-s="t">Colaborador</th><th data-s="t">Líder</th><th data-s="t">Turno</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Nota média</th><th>Resultado</th><th data-s="n">Tendência</th><th data-s="t">Última auditoria</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' + sem;
-  el.innerHTML = '<div class="card"><div class="hd"><b>Equipes</b></div><div class="scroll"><table data-sort><thead><tr><th data-s="t">Time</th><th class="num" data-s="n">Colaboradores auditados</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Nota média</th><th>Resultado</th></tr></thead><tbody>' + eq + '</tbody></table></div></div>' + colabs;
+  el.innerHTML = '<div class="card"><div class="hd"><b>Equipes</b></div><div class="scroll"><table data-sort><thead><tr><th class="num" data-s="n">Posição</th><th data-s="t">Time</th><th class="num" data-s="n">Colaboradores auditados</th><th class="num" data-s="n">Auditorias</th><th class="num" data-s="n">Nota média</th><th>Resultado</th></tr></thead><tbody>' + eq + '</tbody></table></div></div>' + colabs;
 }
 
 /* ----- Tendência ----- */

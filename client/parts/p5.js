@@ -66,11 +66,11 @@ function aplicarPend(n) {
   if (!S.busy && $('#modal').classList.contains('hidden') && (S.v === 'autorizar' || (S.v === 'acessos' && S.acTab === 'autorizar'))) recarregarFila();
   else if (S.v === 'acessos' && S.ac) atualizarSeloAcessos(); // só o selo: não apaga formulário nem edição em curso
 }
-/** Novo número de metas novas. */
+/** Novo número de metas em aberto (v11.2; antes, metas novas). */
 function aplicarMetasNovas(n) {
   if (typeof n !== 'number' || !tela('minhas') || n === S.metasNovas) return;
   S.metasNovas = n; renderNav();
-  if (S.v === 'minhas' && !S.busy && $('#modal').classList.contains('hidden')) loadMinhas(); // quem já está na tela vê a meta nova na hora
+  if (S.v === 'minhas' && !S.busy && $('#modal').classList.contains('hidden')) loadMinhas(); // quem já está na tela vê a mudança na hora
 }
 /** Gatilho agendado faltando (R10): selo no menu da rota cfg, só para quem gere o relatório por e-mail. */
 function aplicarGatilhosFalta(v) {

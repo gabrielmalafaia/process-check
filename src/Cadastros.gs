@@ -252,7 +252,7 @@ function salvarConfigs(p) {
 }
 /* ---------- cadastro de processos (v11.5): aba global Cad_Processos, só o Admin global ---------- */
 const MSG_PROC_OUTRA_PESSOA = 'Este registro foi alterado ou removido por outra pessoa. Clique em Atualizar e tente de novo.';
-const MSG_PROC_LIMITE = 'Limite de ' + PROC_MAX_ATIVOS + ' processos ativos atingido. Inative um processo antes.';
+function msgProcLimite_() { return 'Limite de ' + PROC_MAX_ATIVOS + ' processos ativos atingido. Inative um processo antes.'; }
 const MSG_PROC_NAO_ACHADO = 'Processo não encontrado. Atualize a tela.';
 const MSG_PROC_JA_ATIVO = 'Este processo já está ativo. Atualize a tela.';
 const MSG_PROC_JA_INATIVO = 'Este processo já está inativo. Atualize a tela.';
@@ -337,7 +337,7 @@ function salvarProcesso(obj, orig) {
     if (Object.keys(erros).length) return { ok: false, erros: erros };
     const s = aba_('Cad_Processos');
     if (ehNovo) {
-      if (todos.filter(function (x) { return x.Ativo.trim() !== 'Não'; }).length >= PROC_MAX_ATIVOS) return { ok: false, msg: MSG_PROC_LIMITE };
+      if (todos.filter(function (x) { return x.Ativo.trim() !== 'Não'; }).length >= PROC_MAX_ATIVOS) return { ok: false, msg: msgProcLimite_() };
       const ordem = todos.reduce(function (m, x) { return Math.max(m, Number(x.Ordem) || 0); }, 0) + 1;
       const linha = [limpar_(o.Processo), o.Tipo_Alvo, 'Sim', o.Nome_EN, o.Nome_ES, String(ordem), agora_(), limpar_(a.email)];
       gravarComDesfazer_(a, 'salvar processo', function (desfaz) { anexarDesfazivel_(desfaz, 'Cad_Processos', linha); });
@@ -367,7 +367,7 @@ function definirProcessoAtivo(nome, ativo) {
     const nAtivos = todos.filter(function (x) { return x.Ativo.trim() !== 'Não'; }).length, estaAtivo = p.Ativo.trim() !== 'Não';
     if (estaAtivo === ativo) return { ok: false, msg: ativo ? MSG_PROC_JA_ATIVO : MSG_PROC_JA_INATIVO };
     if (!ativo && nAtivos <= 1) return { ok: false, msg: MSG_PROC_ULTIMO };
-    if (ativo && nAtivos >= PROC_MAX_ATIVOS) return { ok: false, msg: MSG_PROC_LIMITE };
+    if (ativo && nAtivos >= PROC_MAX_ATIVOS) return { ok: false, msg: msgProcLimite_() };
     if (!ativo) return inativarProcessoLock_(a, p);
     const s = aba_('Cad_Processos');
     gravarComDesfazer_(a, 'alterar situação do processo', function (desfaz) {

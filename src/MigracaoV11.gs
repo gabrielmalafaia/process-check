@@ -24,7 +24,7 @@ const V11_ABAS_PEQUENAS = ['Metas', 'Metas_Ajustes', 'Auditorias_Nao_Finalizadas
 /** Marca em Configuracoes: a conversão de Feedback_Imediato em Crítico já foi feita (não reconverte o que o usuário tirou depois). */
 const V11_CHAVE_CRITICOS = 'V11_CRITICOS_CONVERTIDOS';
 /** Padrões gravados em Configuracoes quando a chave não existe. A nota de corte (FB_NOTA_CORTE_PCT) fica de fora: sem valor, ela segue a nota média. */
-const V11_PADROES_FB = [['FEEDBACK_MIN_AUDITORIAS', FB_MIN], ['FB_JANELA_DIAS', FB_JANELA], ['FB_PRAZO_DIAS', FB_PRAZO_DIAS], ['FB_MIN_CRITICOS', FB_MIN_CRITICOS_PADRAO]];
+function v11ListaPadroesFb_() { return [['FEEDBACK_MIN_AUDITORIAS', FB_MIN], ['FB_JANELA_DIAS', FB_JANELA], ['FB_PRAZO_DIAS', FB_PRAZO_DIAS], ['FB_MIN_CRITICOS', FB_MIN_CRITICOS_PADRAO]]; }
 
 /** Nota só dos itens Importantes (não críticos) entre os avaliados (ok true/false); sem Importante avaliado: ''. */
 function notaImportantes_(avaliados) {
@@ -151,7 +151,7 @@ function v11PerfilSiteLeader_() {
 function v11PadroesFb_() {
   const tem = {};
   lerBruto_('Configuracoes').forEach(function (r) { tem[String(r.Parametro || '').trim()] = r; });
-  const linhas = V11_PADROES_FB.filter(function (x) { return !tem[x[0]]; }).map(function (x) { return [x[0], x[1], false]; }), padroes = linhas.length;
+  const linhas = v11ListaPadroesFb_().filter(function (x) { return !tem[x[0]]; }).map(function (x) { return [x[0], x[1], false]; }), padroes = linhas.length;
   const ini = tem.FB_CRIT_INICIO;
   let gravado = 0, invalido = 0;
   if (!ini) { linhas.push(['FB_CRIT_INICIO', hoje_(), true]); gravado = 1; }

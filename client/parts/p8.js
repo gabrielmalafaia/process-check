@@ -36,8 +36,8 @@ function desenharRegras() {
 }
 function desenharEditorRegra(l) {
   const R = S.rg, f = S.rgForm; S.rgDel = false;
-  const grupo = function (attr, itens, marc) {
-    return '<div class="grid">' + itens.map(function (x) { return '<label class="perm"><input type="checkbox" ' + attr + '="' + esc(x) + '"' + (marc.indexOf(x) > -1 ? ' checked' : '') + '><span><b>' + esc(x) + '</b></span></label>'; }).join('') + '</div>';
+  const grupo = function (attr, itens, marc, rot) {
+    return '<div class="grid">' + itens.map(function (x) { return '<label class="perm"><input type="checkbox" ' + attr + '="' + esc(x) + '"' + (marc.indexOf(x) > -1 ? ' checked' : '') + '><span><b>' + esc(rot ? rot(x) : x) + '</b></span></label>'; }).join('') + '</div>';
   };
   $('#rgEd').innerHTML = '<div class="card"><div class="hd"><b>' + esc(tpl(tr('Regra de {0}'), [l.nome])) + '</b></div>' +
     '<div class="sect">' + esc(tr('Quem este líder pode auditar')) + '</div>' +
@@ -52,7 +52,7 @@ function desenharEditorRegra(l) {
     '<div id="rgVoAv" role="status" data-ult="' + esc(avisoVoHtml(f)) + '">' + avisoVoHtml(f) + '</div>' +
     '<div class="sect">' + esc(tr('Turnos (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-tu', R.turnos, f.turnos) +
     '<div class="sect">' + esc(tr('Cores e símbolos das docas e clusters (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-c', R.cores, f.cores) +
-    '<div class="sect">' + esc(tr('Processos (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-p', R.processos, f.processos) +
+    '<div class="sect">' + esc(tr('Processos (nenhum marcado = todos)')) + '</div>' + grupo('data-rg-p', R.processos, f.processos, rotuloProc) +
     '<div id="rgPrev" class="resumo" aria-live="polite"></div><div id="rgAv"></div>' +
     '<div style="margin-top:12px"><button type="button" class="btn pri" id="rgSalvar">' + esc(tr('Salvar regra')) + '</button> <button type="button" class="btn" id="rgCancel">' + esc(tr('Cancelar')) + '</button>' +
     (l.regra.existe ? ' <button type="button" class="btn bad" id="rgPadrao">' + esc(tr('Voltar ao padrão')) + '</button>' : '') + '</div></div>';

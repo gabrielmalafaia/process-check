@@ -9,6 +9,7 @@
 function rascunhoValido_(r) { return d_(r.Timestamp_Inicio).getTime() >= Date.now() - RASCUNHO_DIAS * 864e5 && !(r.Processo && rascunhoVencidoJanela_(r, janelasHub_())); }
 function getRascunho(processo, chave) {
   const u = exigirPerm_('auditar');
+  if (!procAuditavel_(processo)) throw new Error(MSG_PROC_INATIVO);
   if (!procPermitido_(u, processo)) throw new Error('Sem acesso a este processo.');
   const r = localizarRascunhos_(u.email, processo, chave).filter(rascunhoValido_)[0];
   if (!r) return null;
@@ -40,18 +41,23 @@ function rascunhosDe_(email) {
 }
 /** Rascunho com JSON corrompido vira "sem rascunho" em vez de erro técnico. */
 function jsonSeguro_(t) { try { return JSON.parse(t); } catch (e) { return null; } }
-function getRascunhoLider(lider) {
+/** Rascunho do líder num processo de tipo vazio (colaborador e líder). Sem `processo` (cliente antigo em cache): Indução. */
+function getRascunhoLider(lider, processo) {
   const u = exigirPerm_('auditar');
-  if (!procPermitido_(u, 'Indução')) return null;
+  const proc = processo === undefined || processo === null ? 'Indução' : processo;
+  if (!procExiste_(proc) || tipoProc_(proc) !== '') throw new Error('Rascunho inválido.');
+  if (!procAuditavel_(proc)) throw new Error(MSG_PROC_INATIVO);
+  if (!procPermitido_(u, proc)) return null;
   const r = lerDireto_('Auditorias_Rascunho').filter(function (x) {
-    return String(x.Auditor_Email).toLowerCase() === u.email && x.Processo === 'Indução' && rascunhoValido_(x) && liderDoRascunho_(x) === lider;
+    return String(x.Auditor_Email).toLowerCase() === u.email && x.Processo === proc && rascunhoValido_(x) && liderDoRascunho_(x) === lider;
   }).sort(function (x, y) { return String(y.Timestamp_Inicio).localeCompare(String(x.Timestamp_Inicio)); })[0];
   const est = r ? jsonSeguro_(r.Json_Respostas_Parciais) : null;
   return est ? { chave: r.Doca_Cluster, estado: est } : null;
 }
 function salvarRascunho(p) {
   const u = exigirPerm_('auditar');
-  if (!p || PROCESSOS.indexOf(p.processo) < 0 || vazio_(p.chave) || String(p.chave).length > 120) throw new Error('Rascunho inválido.');
+  if (!p || !procExiste_(p.processo) || vazio_(p.chave) || String(p.chave).length > 120) throw new Error('Rascunho inválido.');
+  if (!procAuditavel_(p.processo)) throw new Error(MSG_PROC_INATIVO);
   if (!procPermitido_(u, p.processo)) throw new Error('Sem acesso a este processo.');
   const json = JSON.stringify(p.estado == null ? {} : p.estado);
   if (json.length > 40000) throw new Error('Rascunho grande demais.');
@@ -59,6 +65,8 @@ function salvarRascunho(p) {
   const msgChave = erroChaveRascunho_(p.processo, chave);
   if (msgChave) throw new Error(msgChave);
   return comLock_(function () {
+    esquecerProcessos_(); delete ABA_LIDA_.pergCont; // outro Admin pode ter mudado o processo entre a validação e a trava
+    if (!procAuditavel_(p.processo)) throw new Error(MSG_PROC_INATIVO); // conferido de novo, já com a trava
     const s = aba_('Auditorias_Rascunho');
     const meus = rascunhosDe_(u.email); // uma leitura só: serve para achar o rascunho da chave e para contar os abertos
     let ex = meus.filter(function (r) { return r.Processo === p.processo && r.Doca_Cluster === chave; })[0];
@@ -82,7 +90,7 @@ function salvarRascunho(p) {
 }
 /** Mensagem de recusa se a chave não é doca/cluster cadastrado ou colaborador ativo do Hub do contexto (mesma regra de salvarAuditoria); senão null. */
 function erroChaveRascunho_(processo, chave) {
-  const tipo = TIPO_PROC[processo];
+  const tipo = tipoProc_(processo);
   if (tipo) return estruturaCadastrada_(tipo, chave) ? null : (tipo === 'Doca' ? 'Doca não cadastrada.' : 'Cluster não cadastrado.');
   return colaboradorAtivo_(lerAba_('Cad_Pessoas').filter(ativo_), chave) ? null : 'Colaborador não cadastrado ou inativo: ' + chave + '.';
 }
@@ -125,9 +133,10 @@ function validarCronologia_(tempos, relogio, inicioMs, fimMs) {
 function salvarAuditoria(p) { return medir_('salvarAuditoria', salvarAuditoriaCore_, arguments); }
 function salvarAuditoriaCore_(p) {
   const u = exigirPerm_('auditar'), cfg = config_(), erros = {};
-  if (!p || PROCESSOS.indexOf(p.processo) < 0) return { ok: false, erros: { processo: 'Selecione o processo.' } };
+  if (!p || !procExiste_(p.processo)) return { ok: false, erros: { processo: 'Selecione o processo.' } };
+  if (!procAuditavel_(p.processo)) return { ok: false, erros: { processo: MSG_PROC_INATIVO } };
   if (!procPermitido_(u, p.processo)) return { ok: false, erros: { processo: 'Seu perfil não pode auditar este processo.' } };
-  const tipo = TIPO_PROC[p.processo], multi = !!cfg.MULTI[p.processo];
+  const tipo = tipoProc_(p.processo), multi = !!cfg.MULTI[p.processo];
   let docaCS = '';
   let doca = String(p.doca || '').trim(), lider = String(p.lider || '').trim(), turno = String(p.turno || '').trim();
   let nomes = Array.isArray(p.colaboradores) ? p.colaboradores : (vazio_(p.colaborador) ? [] : [p.colaborador]);
@@ -223,6 +232,8 @@ function salvarAuditoriaCore_(p) {
   comLock_(function () {
     // reenvio do mesmo formulário (rede caiu, erro depois de gravar): devolve a auditoria já gravada em vez de duplicar
     if (chaveCid) { const ja = jsonSeguro_(CacheService.getScriptCache().get(chaveCid)); if (ja && ja.imp === impressao) { repetida = ja; return; } }
+    esquecerProcessos_(); delete ABA_LIDA_.pergCont; // lista de processos e contagem de perguntas relidas já com a trava
+    if (!procAuditavel_(p.processo)) { negadoNoLock = { campo: 'processo', msg: MSG_PROC_INATIVO }; return; }
     if (fj && !fj.livre) { negadoNoLock = { campo: 'processo', msg: fj.msg }; logRecusaJanela_(u, p.processo); return; }
     // a regra pode ter mudado entre a validação e a gravação: confere de novo, já com a trava
     negadoNoLock = u.escopo.modo === 'time' ? negarAuditoria_(u, regraDe_(u.email, true), alvoRegra) : null;
@@ -266,9 +277,10 @@ function salvarAuditoriaCore_(p) {
 function getMatriz(processo) { return medir_('getMatriz', getMatrizCore_, arguments); }
 function getMatrizCore_(processo) {
   const a = exigirTela_('matriz');
-  if (PROCESSOS.indexOf(processo) < 0) throw new Error('Processo inválido.');
+  if (!procExiste_(processo)) throw new Error('Processo inválido.');
+  if (!procAuditavel_(processo)) throw new Error(MSG_PROC_INATIVO);
   if (!procPermitido_(a, processo)) throw new Error('Sem acesso a este processo.');
-  const cfg = config_(), agora = new Date(), tipo = TIPO_PROC[processo], ult = ultimas_();
+  const cfg = config_(), agora = new Date(), tipo = tipoProc_(processo), ult = ultimas_();
   const rasc = lerDireto_('Auditorias_Rascunho').filter(function (r) { return r.Processo === processo && rascunhoValido_(r); });
   const unidades = tipo
     ? lerAba_('Cad_Estrutura').filter(function (e) { return e.Tipo === tipo; }).map(function (e) { return { id: e.Identificador, tipo: e.Tipo, simbolo: e.Cor_Simbolo, lider: e.Lider_Padrao, turno: e.Turno_Padrao }; })

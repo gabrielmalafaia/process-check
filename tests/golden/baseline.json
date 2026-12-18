@@ -1269,6 +1269,64 @@
    "Compra",
    "Expedição"
   ],
+  "procsForm": [
+   "Recebimento",
+   "Indução",
+   "Separação",
+   "Sorting",
+   "Compra",
+   "Expedição"
+  ],
+  "procsInfo": [
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Compra",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Expedição",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Indução",
+    "perguntas": 10,
+    "tipo": ""
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Recebimento",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Separação",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Sorting",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   }
+  ],
   "tipos": {
    "Compra": "Cluster",
    "Expedição": "Doca",
@@ -5414,6 +5472,64 @@
    "Compra",
    "Expedição"
   ],
+  "procsForm": [
+   "Recebimento",
+   "Indução",
+   "Separação",
+   "Sorting",
+   "Compra",
+   "Expedição"
+  ],
+  "procsInfo": [
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Compra",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Expedição",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Indução",
+    "perguntas": 10,
+    "tipo": ""
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Recebimento",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Separação",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Sorting",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   }
+  ],
   "tipos": {
    "Compra": "Cluster",
    "Expedição": "Doca",
@@ -9539,6 +9655,64 @@
    "Compra",
    "Expedição"
   ],
+  "procsForm": [
+   "Recebimento",
+   "Indução",
+   "Separação",
+   "Sorting",
+   "Compra",
+   "Expedição"
+  ],
+  "procsInfo": [
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Compra",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Expedição",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Indução",
+    "perguntas": 10,
+    "tipo": ""
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Recebimento",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Separação",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Sorting",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   }
+  ],
   "tipos": {
    "Compra": "Cluster",
    "Expedição": "Doca",
@@ -13649,6 +13823,64 @@
    "Sorting",
    "Compra",
    "Expedição"
+  ],
+  "procsForm": [
+   "Recebimento",
+   "Indução",
+   "Separação",
+   "Sorting",
+   "Compra",
+   "Expedição"
+  ],
+  "procsInfo": [
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Compra",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Expedição",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Indução",
+    "perguntas": 10,
+    "tipo": ""
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Recebimento",
+    "perguntas": 10,
+    "tipo": "Doca"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Separação",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   },
+   {
+    "ativo": true,
+    "en": "",
+    "es": "",
+    "nome": "Sorting",
+    "perguntas": 10,
+    "tipo": "Cluster"
+   }
   ],
   "tipos": {
    "Compra": "Cluster",

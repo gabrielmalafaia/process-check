@@ -190,6 +190,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tbody tr:hover td{background:var(--hov)}
 tr.clk{cursor:pointer}
 tr.saving{opacity:.5}
+tr.inativo{opacity:.65}
 td.cell-ell{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{padding:var(--s5);text-align:center;color:var(--mut)}
 .toolbar{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;margin-bottom:var(--s3)}
@@ -299,7 +300,7 @@ tr.fb-imed td:first-child{box-shadow:inset 4px 0 0 var(--bad)}.card.fb-imed{bord
 #modal .box{background:var(--card);border-radius:var(--r);border:1px solid var(--bd);width:100%;max-width:820px;padding:var(--s5)}
 #modal .mhd{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s3);margin-bottom:var(--s3)}
 .it-ok{color:var(--ok)}.it-no{color:var(--bad)}.it-na{color:var(--mut)}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#22272B;color:#fff;padding:11px 18px;border-radius:var(--r);z-index:75;max-width:90%;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#22272B;color:#fff;padding:11px 18px;border-radius:var(--r);z-index:10000;max-width:90%;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 #toast.err{background:var(--bad)}
 #burger{display:none}
 @media(max-width:860px){
@@ -472,7 +473,7 @@ header h1{flex:1}
 .tabs button .badge-n{margin-left:8px;vertical-align:middle}
 /* ---------- toast com ação ---------- */
 #toast{display:flex;align-items:center;gap:var(--s3)}
-#toast .tact{border:1px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:6px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#toast .tact{pointer-events:auto;border:1px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:6px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 #toast .tact:hover{background:rgba(255,255,255,.18)}
 
 /* ---------- indicador global de espera ---------- */
@@ -560,6 +561,42 @@ canvas{max-width:100%}
   .drawer{width:100vw}
   #userMenu{bottom:calc(100% + 4px)}
 }
+/* ---------- v11.6: uso no celular (trava de rolagem dos diálogos, toque de 44 px, campos de 16 px, dvh) ---------- */
+html{scrollbar-gutter:stable}
+html.dlg-aberto,html.dlg-aberto body{overflow:hidden}
+#modal,.aviso-tela,.aviso-tela .box,.drawer,.dr-bd,#cmdList{overscroll-behavior:contain}
+@media (max-width:860px){
+  /* diálogo: a caixa rola por dentro, o cabeçalho com o Fechar fica fixo */
+  #modal .box{max-height:calc(100vh - 10vh);max-height:calc(100dvh - 10vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:0}
+  #modal .mhd{position:sticky;top:0;z-index:1;background:var(--card);padding-top:var(--s5);padding-bottom:var(--s2)}
+  #modal .mhd .btn.ico{min-width:44px;min-height:44px;justify-content:center}
+  .aviso-tela .box{max-height:90vh;max-height:90dvh;-webkit-overflow-scrolling:touch}
+  .dr-bd{-webkit-overflow-scrolling:touch}
+  .dr-ft{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))}
+  /* campos com 16 px: o iOS não dá zoom ao focar */
+  input,select,textarea,#fbar select,#fbar input,.cin input{font-size:16px}
+  input[type=checkbox],input[type=radio]{font-size:inherit}
+  /* alvos de toque de 44 px */
+  .btn,.btn.sm,.btn.ico{min-height:44px;min-width:44px;justify-content:center}
+  .chip,.seg button,.tabs button,nav button,nav .kids button,header button,nav .nsec-h{min-height:44px}
+  input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+  /* menu lateral: camada escura, fecha ao tocar fora (JS em p5.js) */
+  #side.open~main::before{content:"";position:fixed;inset:0;background:rgba(15,18,21,.45);z-index:29}
+  /* 100vh vira dvh (a linha com vh fica como reserva) */
+  #app{min-height:100dvh}
+  #side{height:100dvh}
+  .center{min-height:100dvh}
+  /* formulário: barra de rodapé compacta e cabeçalho que rola com a página */
+  header{position:static}
+  .bar{padding:var(--s2);gap:var(--s2)}
+  .bar .sc{font-size:16px;min-width:0;flex-basis:100%}
+  .bar .btn{flex:1 1 30%;min-width:0;justify-content:center;padding-left:6px;padding-right:6px;white-space:normal;text-align:center;line-height:1.15}
+  .bar .btn .ic{display:none}
+  .bar .pg{flex:1 1 100%}
+  #toast{bottom:calc(16px + env(safe-area-inset-bottom));left:12px;right:12px;transform:none;max-width:none}
+  input[type=checkbox],input[type=radio]{width:20px;height:20px}
+}
+@media (hover:none){tbody tr:hover td,.lin:hover{background:inherit}}
 @media (prefers-reduced-motion:reduce){.sk,.drawer{animation:none}.prog i{transition:none}}
 
 /* ---------- v7: relatórios executivos, filtros em duas camadas, listas, e-mail e impressão ---------- */

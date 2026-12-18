@@ -265,6 +265,16 @@
    "Registrado_Em",
    "Origem",
    "Hub"
+  ],
+  "Cad_Processos": [
+   "Processo",
+   "Tipo_Alvo",
+   "Ativo",
+   "Nome_EN",
+   "Nome_ES",
+   "Ordem",
+   "Criado_Em",
+   "Criado_Por"
   ]
  },
  "permissoes": [
@@ -694,6 +704,16 @@
    7,
    8,
    9
+  ],
+  "Cad_Processos": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
   ]
  },
  "colunasNumericas": {

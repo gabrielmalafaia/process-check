@@ -53,7 +53,7 @@ function domFalso() {
   const todos = [];
   const el = (id, op = {}) => {
     const e = { id, attrs: {}, filhos: [], pai: null, disabled: false, cls: op.cls || '',
-      focus() { ativo = e; }, setAttribute(k, v) { e.attrs[k] = String(v); }, removeAttribute(k) { delete e.attrs[k]; }, getAttribute(k) { return k in e.attrs ? e.attrs[k] : null; },
+      focus() { ativo = e; }, closest() { return null; }, /* sem .hidden no dublê */ setAttribute(k, v) { e.attrs[k] = String(v); }, removeAttribute(k) { delete e.attrs[k]; }, getAttribute(k) { return k in e.attrs ? e.attrs[k] : null; },
       contains(x) { for (let y = x; y; y = y.pai) if (y === e) return true; return false; },
       querySelectorAll() { const out = []; const ir = (n) => n.filhos.forEach((f) => { if (f.focavel && !f.disabled) out.push(f); ir(f); }); ir(e); return out; },
       add(f) { f.pai = e; e.filhos.push(f); return f; } };
@@ -61,6 +61,7 @@ function domFalso() {
   };
   const corpo = el('body');
   const doc = {
+    documentElement: { classList: { toggle() {} } }, // dlgAtualizarFundo alterna html.dlg-aberto
     get activeElement() { return ativo; },
     contains: (x) => corpo.contains(x),
     // seletor simplificado: vale a última parte ("#id" ou ".classe.classe")

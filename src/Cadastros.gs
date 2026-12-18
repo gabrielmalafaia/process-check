@@ -12,6 +12,7 @@ function validarCadastro_(aba, o, extra) {
     if (!e[c] && ENUMS[c] && !vazio_(o[c]) && ENUMS[c].indexOf(String(o[c]).trim()) < 0) e[c] = 'Valor inválido.';
     if (!e[c] && String(o[c] == null ? '' : o[c]).length > (MAXLEN[c] || 120)) e[c] = 'Máximo de ' + (MAXLEN[c] || 120) + ' caracteres.';
   });
+  if (aba === 'Cad_Processos_Perguntas' && !e.Processo && !procExiste_(String(o.Processo).trim())) e.Processo = 'Valor inválido.';
   ['Identificador', 'Nome', 'ID_Subprocesso'].forEach(function (c) { if (!e[c] && /^(__proto__|constructor|prototype)$/i.test(String(o[c] == null ? '' : o[c]).trim())) e[c] = 'Nome reservado pelo sistema.'; });
   const todos = (extra && extra.todos ? extra.todos : lerDireto_(aba)).filter(function (x) { return x._row !== o._row; });
   const lideres = extra && extra.lideres ? extra.lideres : lerDireto_('Cad_Pessoas').filter(function (p) { return p.Cargo === 'Líder' && ativo_(p); }).map(function (p) { return p.Nome; });
@@ -242,10 +243,298 @@ function salvarConfigs(p) {
       gravarConfig_('DIAS_VIDA_UTIL_AUDITORIA', dias);
       gravarConfig_('NOTA_CORTE_PCT', corte);
       gravarConfig_('NOTA_MEDIA_PCT', media);
-      if (p.multi && typeof p.multi === 'object') PROCESSOS.forEach(function (pr) { if (pr in p.multi) gravarConfig_('MULTI_COLAB_' + pr, p.multi[pr] === true ? 'Sim' : 'Não'); });
+      if (p.multi && typeof p.multi === 'object') procsTodos_().forEach(function (pr) { if (pr in p.multi) gravarConfig_('MULTI_COLAB_' + pr, p.multi[pr] === true ? 'Sim' : 'Não'); });
     });
     logAtiv_(ac, 'Configurações alteradas', '', 'Vida útil ' + dias + ' dias; corte ' + corte + '; média ' + media + (fbMin !== null ? '; feedback com ' + fbMin + ' auditorias' : ''));
     limparCache_();
   });
   return { ok: true, config: config_() };
+}
+/* ---------- cadastro de processos (v11.5): aba global Cad_Processos, só o Admin global ---------- */
+const MSG_PROC_OUTRA_PESSOA = 'Este registro foi alterado ou removido por outra pessoa. Clique em Atualizar e tente de novo.';
+const MSG_PROC_LIMITE = 'Limite de ' + PROC_MAX_ATIVOS + ' processos ativos atingido. Inative um processo antes.';
+const MSG_PROC_NAO_ACHADO = 'Processo não encontrado. Atualize a tela.';
+const MSG_PROC_JA_ATIVO = 'Este processo já está ativo. Atualize a tela.';
+const MSG_PROC_JA_INATIVO = 'Este processo já está inativo. Atualize a tela.';
+const MSG_PROC_ULTIMO = 'Não é possível inativar o último processo ativo.';
+const PROC_TIPOS = ['Doca', 'Cluster', ''];
+const PROC_COL_ATIVO = 3, PROC_COL_ORDEM = 6;
+function normNomeProc_(s) { return String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, ' ').trim(); }
+function chaveNomeProc_(s) { return semAcento_(normNomeProc_(s)); }
+function rotuloTipo_(t) { return t === 'Doca' || t === 'Cluster' ? t : 'Colaborador e líder'; }
+/** Quantas auditorias, rascunhos e não finalizadas cada processo tem (todos os Hubs; lê só a coluna Processo de cada aba). */
+function usosProc_() {
+  const o = {};
+  [['Auditorias_Historico', 3, 'hist'], ['Auditorias_Rascunho', 4, 'rasc'], ['Auditorias_Nao_Finalizadas', 3, 'naoFin']].forEach(function (d) {
+    const s = aba_(d[0]), n = s ? s.getLastRow() - 1 : 0;
+    if (n < 1) return;
+    s.getRange(2, d[1], n, 1).getValues().forEach(function (r) {
+      const p = String(r[0] == null ? '' : r[0]).trim();
+      if (!p) return;
+      if (!Object.prototype.hasOwnProperty.call(o, p)) o[p] = { hist: 0, rasc: 0, naoFin: 0 };
+      o[p][d[2]]++;
+    });
+  });
+  return o;
+}
+/** Linhas da aba na ordem de processos_(), com a linha da planilha, a contagem de perguntas e a trava de tipo. */
+function linhasProcessos_() {
+  if (!SpreadsheetApp.getActive().getSheetByName('Cad_Processos')) { // a leitura nunca cria a aba: devolve a semente, sem linha da planilha
+    const c0 = contarPerguntas_();
+    return processos_().map(function (p) { return { _row: 0, Processo: p.nome, Tipo_Alvo: p.tipo, Ativo: 'Sim', Nome_EN: '', Nome_ES: '', Ordem: String(p.ordem), Criado_Em: '', Criado_Por: '', perguntas: c0[p.nome] || 0, rascunhos: 0, tipoTravado: false }; });
+  }
+  const cont = contarPerguntas_(), usos = usosProc_(), cru = {}, txt = function (v) { return String(v == null ? '' : v); };
+  lerBruto_('Cad_Processos').forEach(function (r) { const k = txt(r.Processo).trim(); if (k && !cru[k]) cru[k] = r; });
+  return processos_().filter(function (p) { return cru[p.nome]; }).map(function (p) {
+    const r = cru[p.nome], u = Object.prototype.hasOwnProperty.call(usos, p.nome) ? usos[p.nome] : { hist: 0, rasc: 0, naoFin: 0 };
+    return { _row: r._row, Processo: txt(r.Processo), Tipo_Alvo: txt(r.Tipo_Alvo), Ativo: txt(r.Ativo), Nome_EN: txt(r.Nome_EN), Nome_ES: txt(r.Nome_ES), Ordem: txt(r.Ordem), Criado_Em: txt(r.Criado_Em), Criado_Por: txt(r.Criado_Por),
+      perguntas: cont[p.nome] || 0, rascunhos: u.rasc, tipoTravado: u.hist + u.rasc + u.naoFin > 0 };
+  });
+}
+function validarProcesso_(o, todos, ehNovo) {
+  const e = {}, nome = normNomeProc_(o.Processo);
+  if (ehNovo) {
+    if (!nome) e.Processo = 'Campo obrigatório.';
+    else if (nome.length > 40) e.Processo = 'Máximo de 40 caracteres.';
+    else if (/^[=+\-@]/.test(nome)) e.Processo = 'O nome não pode começar com =, +, - ou @.';
+    else if (/[|@]/.test(nome)) e.Processo = 'O nome não pode conter | nem @.';
+    else if (/^(__proto__|constructor|prototype)$/.test(chaveNomeProc_(nome))) e.Processo = 'Nome reservado pelo sistema.';
+    else if ((todos || []).some(function (x) { return chaveNomeProc_(x.Processo) === chaveNomeProc_(nome); })) e.Processo = 'Já existe um processo com este nome.';
+  }
+  if (typeof o.Tipo_Alvo !== 'string' || PROC_TIPOS.indexOf(o.Tipo_Alvo) < 0) e.Tipo_Alvo = 'Escolha o que o processo audita.';
+  ['Nome_EN', 'Nome_ES'].forEach(function (c) { if (String(o[c] == null ? '' : o[c]).length > 40) e[c] = 'Máximo de 40 caracteres.'; });
+  return e;
+}
+/** Dentro do lock: garante a aba (cria e semeia) e descarta a lista memorizada antes do lock, que pode estar velha. */
+function abrirProcessosLock_() { aba_('Cad_Processos'); esquecerProcessos_(); }
+function listarProcessos() {
+  const a = exigirPerm_('cad_perguntas');
+  exigirGlobal_(a);
+  return linhasProcessos_();
+}
+function salvarProcesso(obj, orig) {
+  const a = exigirPerm_('cad_perguntas');
+  exigirGlobal_(a);
+  obj = obj || {};
+  let row = obj._row ? Number(obj._row) : 0;
+  const semAba = !row && !!orig && typeof orig === 'object', ehNovo = !row && !semAba; // _row 0 com orig: edição de processo da semente, antes da aba existir
+  const o = { Processo: normNomeProc_(obj.Processo), Tipo_Alvo: typeof obj.Tipo_Alvo === 'string' ? obj.Tipo_Alvo.trim() : null, Nome_EN: limpar_(normNomeProc_(obj.Nome_EN)), Nome_ES: limpar_(normNomeProc_(obj.Nome_ES)) }; // o limite de 40 vale para o texto já gravado
+  return comLock_(function () {
+    abrirProcessosLock_();
+    const todos = linhasProcessos_();
+    if (semAba) { // a aba acabou de ser criada e semeada: localiza a linha pelo nome; só vale se ninguém a editou desde a semente
+      const sem = todos.find(function (x) { return normNomeProc_(x.Processo) === normNomeProc_(orig.Processo); });
+      if (!sem || sem.Criado_Por !== 'migração' || sem.Nome_EN.trim() || sem.Nome_ES.trim() || sem.Tipo_Alvo.trim() !== String(orig.Tipo_Alvo || '').trim()) return { ok: false, msg: MSG_PROC_OUTRA_PESSOA };
+      row = sem._row;
+    }
+    const atual = ehNovo ? null : todos.find(function (x) { return x._row === row; });
+    if (!ehNovo && (!atual || (!semAba && !confere_('Cad_Processos', row, orig)))) return { ok: false, msg: MSG_PROC_OUTRA_PESSOA };
+    const erros = validarProcesso_(o, todos, ehNovo);
+    if (!ehNovo) {
+      if (normNomeProc_(orig.Processo) !== normNomeProc_(obj.Processo)) erros.Processo = 'O nome não pode ser alterado. Crie outro processo e inative este.';
+      if (!erros.Tipo_Alvo && o.Tipo_Alvo !== atual.Tipo_Alvo.trim() && atual.tipoTravado) erros.Tipo_Alvo = 'O tipo não pode mudar: já há auditorias, rascunhos ou não finalizadas deste processo.';
+    }
+    if (Object.keys(erros).length) return { ok: false, erros: erros };
+    const s = aba_('Cad_Processos');
+    if (ehNovo) {
+      if (todos.filter(function (x) { return x.Ativo.trim() !== 'Não'; }).length >= PROC_MAX_ATIVOS) return { ok: false, msg: MSG_PROC_LIMITE };
+      const ordem = todos.reduce(function (m, x) { return Math.max(m, Number(x.Ordem) || 0); }, 0) + 1;
+      const linha = [limpar_(o.Processo), o.Tipo_Alvo, 'Sim', o.Nome_EN, o.Nome_ES, String(ordem), agora_(), limpar_(a.email)];
+      gravarComDesfazer_(a, 'salvar processo', function (desfaz) { anexarDesfazivel_(desfaz, 'Cad_Processos', linha); });
+    } else {
+      gravarComDesfazer_(a, 'salvar processo', function (desfaz) {
+        const antes = linhaAtual_('Cad_Processos', row), linha = antes.slice();
+        linha[1] = o.Tipo_Alvo; linha[3] = o.Nome_EN; linha[4] = o.Nome_ES;
+        desfaz(function () { restaurarLinha_('Cad_Processos', row, antes); });
+        TEXTO_COLS.Cad_Processos.forEach(function (c) { s.getRange(row, c).setNumberFormat('@'); });
+        s.getRange(row, 1, 1, linha.length).setValues([linha]);
+      });
+    }
+    logAtiv_(a, ehNovo ? 'Processo criado' : 'Processo alterado', 'Cad_Processos', o.Processo + ' (' + rotuloTipo_(o.Tipo_Alvo) + ')');
+    limparCache_();
+    return { ok: true, linhas: linhasProcessos_(), boot: procsBoot_(a) };
+  });
+}
+function definirProcessoAtivo(nome, ativo) {
+  const a = exigirPerm_('cad_perguntas');
+  exigirGlobal_(a);
+  if (typeof ativo !== 'boolean') throw new Error('Pedido inválido.');
+  nome = normNomeProc_(nome);
+  return comLock_(function () {
+    abrirProcessosLock_();
+    const todos = linhasProcessos_(), p = todos.find(function (x) { return normNomeProc_(x.Processo) === nome; });
+    if (!p) return { ok: false, msg: MSG_PROC_NAO_ACHADO };
+    const nAtivos = todos.filter(function (x) { return x.Ativo.trim() !== 'Não'; }).length, estaAtivo = p.Ativo.trim() !== 'Não';
+    if (estaAtivo === ativo) return { ok: false, msg: ativo ? MSG_PROC_JA_ATIVO : MSG_PROC_JA_INATIVO };
+    if (!ativo && nAtivos <= 1) return { ok: false, msg: MSG_PROC_ULTIMO };
+    if (ativo && nAtivos >= PROC_MAX_ATIVOS) return { ok: false, msg: MSG_PROC_LIMITE };
+    if (!ativo) return inativarProcessoLock_(a, p);
+    const s = aba_('Cad_Processos');
+    gravarComDesfazer_(a, 'alterar situação do processo', function (desfaz) {
+      const antes = s.getRange(p._row, PROC_COL_ATIVO).getValue();
+      desfaz(function () { s.getRange(p._row, PROC_COL_ATIVO).setNumberFormat('@').setValue(antes); });
+      s.getRange(p._row, PROC_COL_ATIVO).setNumberFormat('@').setValue(ativo ? 'Sim' : 'Não');
+    });
+    logAtiv_(a, ativo ? 'Processo reativado' : 'Processo inativado', 'Cad_Processos', p.Processo + ' (' + rotuloTipo_(p.Tipo_Alvo.trim()) + ')');
+    limparCache_();
+    return { ok: true, linhas: linhasProcessos_(), boot: procsBoot_(a) };
+  });
+}
+/** Dentro do lock, com a linha já conferida: monta o plano com a leitura de agora e aplica tudo com compensação. */
+function inativarProcessoLock_(a, p) {
+  const nome = String(p.Processo).trim();
+  const plano = planoInativacao_(nome, { metas: lerBrutoSeExiste_('Metas'), lider: lerBrutoSeExiste_('Metas_Lider'), ajustes: lerBrutoSeExiste_('Metas_Ajustes') }, hoje_());
+  const totais = gravarComDesfazer_(a, 'inativar processo', function (desfaz) { return aplicarInativacao_(a, nome, p._row, plano, desfaz); });
+  limparCache_(); bumpHv_(); if (HIST_LOTE_) HIST_LOTE_ = {};
+  return { ok: true, linhas: linhasProcessos_(), boot: procsBoot_(a), totais: totais };
+}
+/** Grava valores numa faixa de colunas de uma linha como texto, com o desfazer (valores atuais) registrado antes. */
+function gravarFaixaDesfazivel_(desfaz, aba, row, col, valores) {
+  const s = aba_(aba), n = valores.length, antes = s.getRange(row, col, 1, n).getValues();
+  desfaz(function () { s.getRange(row, col, 1, n).setValues(antes); });
+  const faixa = s.getRange(row, col, 1, n);
+  faixa.setNumberFormat('@');
+  faixa.setValues([valores]);
+}
+function listaLog_(txt, sep) { return String(txt == null ? '' : txt).split(sep).map(function (x) { return x.trim(); }).filter(function (x) { return x; }); }
+/** Texto do log "Processo inativado": totais por Hub da cascata. */
+function detalheInativacao_(proc, tipo, totais, plano) {
+  const porHub = function (listas) {
+    const c = {};
+    listas.forEach(function (l) { l.forEach(function (x) { const h = String(x.hub == null ? '' : x.hub); c[h] = (c[h] || 0) + 1; }); });
+    return Object.keys(c).sort().map(function (h) { return (h || 'sem Hub') + ': ' + c[h]; });
+  };
+  const parte = function (n, listas) { return n + (n ? ' (' + porHub(listas).join(', ') + ')' : ''); };
+  return proc + ' (' + rotuloTipo_(tipo) + '). Canceladas: ' + parte(totais.metasCanceladas + totais.progCanceladas, [plano.metas.canceladas, plano.lider.canceladas]) +
+    '. Só perderam o processo: ' + parte(totais.metasAlteradas + totais.progAlteradas, [plano.metas.alteradas, plano.lider.alteradas]) +
+    '. Exceções: ' + totais.excAlteradas + ' alteradas, ' + totais.excApagadas + ' apagadas.';
+}
+/**
+ * Aplica o plano da cascata (usar DENTRO do lock e de gravarComDesfazer_): cada gravação registra o desfazer antes.
+ * Ordem: Cad_Processos, Metas, Metas_Lider, Metas_Ajustes (alteradas, depois apagadas de baixo para cima), logs.
+ */
+function aplicarInativacao_(a, proc, linhaProc, plano, desfaz) {
+  const tipo = String(linhaAtual_('Cad_Processos', linhaProc)[1]).trim();
+  gravarFaixaDesfazivel_(desfaz, 'Cad_Processos', linhaProc, PROC_COL_ATIVO, ['Não']);
+  plano.metas.canceladas.forEach(function (x) { gravarFaixaDesfazivel_(desfaz, 'Metas', x.row, 11, ['Não']); });
+  plano.metas.alteradas.forEach(function (x) { gravarFaixaDesfazivel_(desfaz, 'Metas', x.row, 5, [x.depois]); });
+  plano.lider.canceladas.forEach(function (x) { gravarFaixaDesfazivel_(desfaz, 'Metas_Lider', x.row, 14, ['Cancelada', limpar_(a.email), agora_()]); });
+  plano.lider.alteradas.forEach(function (x) { gravarFaixaDesfazivel_(desfaz, 'Metas_Lider', x.row, 7, [x.depois]); });
+  plano.ajustes.alteradas.forEach(function (x) { gravarFaixaDesfazivel_(desfaz, 'Metas_Ajustes', x.row, 7, [x.depois]); });
+  const sa = aba_('Metas_Ajustes');
+  plano.ajustes.apagadas.slice().sort(function (x, y) { return y.row - x.row; }).forEach(function (x) {
+    const valores = linhaAtual_('Metas_Ajustes', x.row);
+    desfaz(function () { // só recoloca se a linha saiu mesmo: a posição original já não tem o ID (linha em branco acima não atrapalha)
+      if (x.row > sa.getMaxRows() || String(sa.getRange(x.row, 1).getValue()) !== String(x.id)) reinserirLinha_('Metas_Ajustes', x.row, valores);
+    });
+    sa.deleteRow(x.row);
+  });
+  const totais = { metasCanceladas: plano.metas.canceladas.length, metasAlteradas: plano.metas.alteradas.length, progCanceladas: plano.lider.canceladas.length, progAlteradas: plano.lider.alteradas.length, excAlteradas: plano.ajustes.alteradas.length, excApagadas: plano.ajustes.apagadas.length };
+  const log = function (acao, alvo, detalhe, hub) { anexarDesfazivel_(desfaz, 'Log_Atividade', linhaLog_(a, acao, alvo, detalhe, hub)); };
+  const dif = function (x, sep) { return 'antes: ' + listaLog_(x.antes, sep).join(', ') + '; depois: ' + listaLog_(x.depois, sep).join(', '); };
+  log('Processo inativado', 'Cad_Processos', detalheInativacao_(proc, tipo, totais, plano), a.hub || '');
+  plano.metas.canceladas.forEach(function (x) { log('Meta cancelada por inativação de processo', x.id, proc, x.hub); });
+  plano.lider.canceladas.forEach(function (x) { log('Programação cancelada por inativação de processo', x.id, proc, x.hub); });
+  plano.metas.alteradas.forEach(function (x) { log('Processo retirado da meta', x.id, dif(x, ','), x.hub); });
+  plano.lider.alteradas.forEach(function (x) { log('Processo retirado da programação', x.id, dif(x, '|'), x.hub); });
+  plano.ajustes.alteradas.forEach(function (x) { log('Processo retirado da exceção', x.id, dif(x, ','), x.hub); });
+  plano.ajustes.apagadas.forEach(function (x) { log('Exceção apagada por inativação de processo', x.id, proc, x.hub); });
+  return totais;
+}
+/**
+ * Plano da cascata de inativação (puro: não lê nem grava planilha). `linhas` = { metas, lider, ajustes } como lerBruto_ devolve.
+ * Meta ou programação ativa só com o processo é cancelada; com outros só perde o processo (ordem e separador mantidos).
+ * Exceção por pessoa (Metas_Ajustes, Tipo 'Pessoa') de meta ativa que o plano não cancela, mesmo de meta intocada, e dentro da vigência (Ate vazio ou >= hoje):
+ * perde o processo; se o resto fica vazio, é apagada. Lista da exceção vazia segue a meta (intocada). Outros tipos, meta inativa, cancelada ou inexistente e exceção vencida: intocados. A comparação do nome é exata.
+ */
+function planoInativacao_(proc, linhas, hoje) {
+  const plano = { metas: { canceladas: [], alteradas: [] }, lider: { canceladas: [], alteradas: [] }, ajustes: { apagadas: [], alteradas: [] } };
+  const aplicar = function (rows, ativa, lista, sep, rotulo, destino) {
+    (rows || []).forEach(function (r) {
+      if (!ativa(r)) return;
+      const l = lista(r.Processos);
+      if (!l.length || l.indexOf(proc) < 0) return;
+      const item = { row: r._row, id: r.ID_Meta, hub: r.Hub, rotulo: rotulo(r), antes: String(r.Processos == null ? '' : r.Processos) };
+      const resto = l.filter(function (x) { return x !== proc; }); // processo repetido na lista também deixa o resto vazio: cancela (lista vazia significaria "todos")
+      if (!resto.length) { item.depois = ''; destino.canceladas.push(item); return; }
+      item.depois = resto.join(sep);
+      destino.alteradas.push(item);
+    });
+  };
+  const metaAtiva = function (m) { return String(m.Ativa).trim() !== 'Não' && (dia10_(m.Fim) === '' || dia10_(m.Fim) >= hoje); };
+  aplicar(linhas.metas, metaAtiva, listaTxt_, ',',
+    function (m) { return String(m.Alvo) + (m.Descricao ? ' - ' + m.Descricao : ''); }, plano.metas);
+  aplicar(linhas.lider, function (l) { return String(l.Status).trim() === 'Ativa' && dia10_(l.Fim) >= hoje; }, listaRegra_, '|',
+    function (l) { return String(l.Lider_Nome) + (l.Descricao ? ' - ' + l.Descricao : ''); }, plano.lider);
+  const canceladasIds = plano.metas.canceladas.map(function (x) { return x.id; }), metaPorId = {};
+  (linhas.metas || []).forEach(function (m) { if (metaAtiva(m) && canceladasIds.indexOf(m.ID_Meta) < 0 && !Object.prototype.hasOwnProperty.call(metaPorId, m.ID_Meta)) metaPorId[m.ID_Meta] = m; });
+  (linhas.ajustes || []).forEach(function (j) {
+    if (j.Tipo !== 'Pessoa' || !Object.prototype.hasOwnProperty.call(metaPorId, j.ID_Meta)) return;
+    if (dia10_(j.Ate) !== '' && dia10_(j.Ate) < hoje) return; // exceção vencida
+    const l = listaTxt_(j.Processos);
+    if (!l.length || l.indexOf(proc) < 0) return;
+    const m = metaPorId[j.ID_Meta];
+    const item = { row: j._row, id: j.ID_Ajuste, idMeta: j.ID_Meta, hub: j.Hub, rotulo: String(j.Email == null ? '' : j.Email) + ' - ' + (m.Descricao ? String(m.Descricao) : String(j.ID_Meta)), antes: String(j.Processos == null ? '' : j.Processos) };
+    const resto = l.filter(function (x) { return x !== proc; });
+    if (!resto.length) { item.depois = ''; plano.ajustes.apagadas.push(item); return; }
+    item.depois = resto.join(',');
+    plano.ajustes.alteradas.push(item);
+  });
+  return plano;
+}
+/** Leitura que nunca cria a aba: aba ausente = lista vazia (a prévia só lê). */
+function lerBrutoSeExiste_(n) { return SpreadsheetApp.getActive().getSheetByName(n) ? lerBruto_(n) : []; }
+/** Prévia da tela de confirmação de "Inativar": o que a cascata faria, por Hub. Não usa lock e não grava nada. */
+function previaInativacao(nome) {
+  const a = exigirPerm_('cad_perguntas');
+  exigirGlobal_(a);
+  nome = normNomeProc_(nome);
+  const todos = linhasProcessos_(), p = todos.find(function (x) { return normNomeProc_(x.Processo) === nome; });
+  if (!p) return { ok: false, msg: MSG_PROC_NAO_ACHADO };
+  if (p.Ativo.trim() === 'Não') return { ok: false, msg: MSG_PROC_JA_INATIVO };
+  if (todos.filter(function (x) { return x.Ativo.trim() !== 'Não'; }).length <= 1) return { ok: false, msg: MSG_PROC_ULTIMO };
+  const plano = planoInativacao_(String(p.Processo).trim(), { metas: lerBrutoSeExiste_('Metas'), lider: lerBrutoSeExiste_('Metas_Lider'), ajustes: lerBrutoSeExiste_('Metas_Ajustes') }, hoje_());
+  const hubs = {}, grupo = function (h) { h = String(h == null ? '' : h); if (!hubs[h]) hubs[h] = { hub: h, hubNome: '', canceladas: [], alteradas: [] }; return hubs[h]; };
+  const add = function (lista, tipo, comDepois, destino) {
+    lista.forEach(function (x) {
+      const it = { tipo: tipo, id: x.id, rotulo: x.rotulo, antes: x.antes };
+      if (comDepois) it.depois = x.depois;
+      grupo(x.hub)[destino].push(it);
+    });
+  };
+  add(plano.metas.canceladas, 'meta', false, 'canceladas'); add(plano.lider.canceladas, 'programacao', false, 'canceladas');
+  add(plano.ajustes.apagadas, 'excecao', false, 'canceladas');
+  add(plano.metas.alteradas, 'meta', true, 'alteradas'); add(plano.lider.alteradas, 'programacao', true, 'alteradas'); add(plano.ajustes.alteradas, 'excecao', true, 'alteradas');
+  const nomes = {};
+  if (hubsAtivos_()) lerAba_('Cad_Hubs').forEach(function (h) { nomes[String(h.ID_Hub)] = String(h.Nome); });
+  const porHub = Object.keys(hubs).sort().map(function (k) { hubs[k].hubNome = Object.prototype.hasOwnProperty.call(nomes, k) ? nomes[k] : ''; return hubs[k]; });
+  return { ok: true, nome: p.Processo, tipo: p.Tipo_Alvo.trim(), rascunhos: p.rascunhos,
+    totais: { canceladas: plano.metas.canceladas.length + plano.lider.canceladas.length + plano.ajustes.apagadas.length, alteradas: plano.metas.alteradas.length + plano.lider.alteradas.length + plano.ajustes.alteradas.length }, porHub: porHub };
+}
+/** Sobe (-1) ou desce (+1) um processo: reescreve a coluna Ordem de todos como 1..n, numa gravação só. */
+function moverProcesso(nome, dir) {
+  const a = exigirPerm_('cad_perguntas');
+  exigirGlobal_(a);
+  nome = normNomeProc_(nome);
+  const n0 = Number(dir);
+  if (typeof dir === 'boolean' || !(n0 < 0 || n0 > 0)) throw new Error('Pedido inválido.');
+  const d = n0 < 0 ? -1 : 1;
+  return comLock_(function () {
+    abrirProcessosLock_();
+    const todos = linhasProcessos_(), i = todos.findIndex(function (x) { return normNomeProc_(x.Processo) === nome; });
+    if (i < 0) return { ok: false, msg: MSG_PROC_NAO_ACHADO };
+    if (i + d < 0 || i + d >= todos.length) return { ok: true };
+    const nova = todos.slice();
+    nova.splice(i + d, 0, nova.splice(i, 1)[0]);
+    const s = aba_('Cad_Processos'), n = s.getLastRow() - 1;
+    gravarComDesfazer_(a, 'mover processo', function (desfaz) {
+      const col = s.getRange(2, PROC_COL_ORDEM, n, 1).getValues(), antes = col.map(function (r) { return [r[0]]; });
+      desfaz(function () { s.getRange(2, PROC_COL_ORDEM, n, 1).setValues(antes); });
+      nova.forEach(function (x, k) { col[x._row - 2][0] = String(k + 1); });
+      s.getRange(2, PROC_COL_ORDEM, n, 1).setNumberFormat('@').setValues(col);
+    });
+    logAtiv_(a, 'Processo movido', 'Cad_Processos', todos[i].Processo + (d < 0 ? ' para cima' : ' para baixo'));
+    limparCache_();
+    return { ok: true, linhas: linhasProcessos_(), boot: procsBoot_(a) };
+  });
 }

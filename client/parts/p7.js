@@ -11,7 +11,7 @@ function resetEstadoHub() {
 }
 function aplicarBootstrap(b) {
   if (b && b.bloqueado) { S.reentrar = true; mostrarAviso(b); return false; }
-  if (!b || !b.user || !b.user.ok) { S.reentrar = true; $('#app').classList.add('hidden'); mostrarLogin(b || { user: { ok: false } }); return false; }
+  if (!b || !b.user || !b.user.ok) { S.reentrar = true; $('#app').classList.add('hidden'); dlgAtualizarFundo(); mostrarLogin(b || { user: { ok: false } }); return false; }
   const idAntes = S.u && S.u.hub ? S.u.hub.id : null;
   S.u = b.user; aplicarBase(b);
   if (idAntes !== null && b.user.hub && b.user.hub.id !== idAntes) resetEstadoHub(); // Hub mudou (outra aba): nada do anterior pode sobrar

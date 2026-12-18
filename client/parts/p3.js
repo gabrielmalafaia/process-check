@@ -27,8 +27,8 @@ function desenharMatriz(m) {
 }
 async function loadMatriz() {
   const el = $('#v-matriz'), proc = S.mp;
-  if (!S.procs.length) { el.innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados na Matriz.') + '</div>'; return; }
-  const chips = S.procs.map(function (p) { return '<button type="button" class="chip ' + (p === proc ? 'on' : '') + '" data-p="' + esc(p) + '">' + esc(p) + '</button>'; }).join(' ');
+  if (!S.procsForm.length) { el.innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados na Matriz.') + '</div>'; return; }
+  const chips = S.procsForm.map(function (p) { return '<button type="button" class="chip ' + (p === proc ? 'on' : '') + '" data-p="' + esc(p) + '">' + esc(nomeProc(p)) + '</button>'; }).join(' ');
   const nota = '<div class="legend lnotas"><span>Conforme: ' + S.cfg.NOTA_MEDIA_PCT + '% ou mais</span><span>Em observação: ' + S.cfg.NOTA_CORTE_PCT + '% até menos de ' + S.cfg.NOTA_MEDIA_PCT + '%</span><span>Inconforme: abaixo de ' + S.cfg.NOTA_CORTE_PCT + '%</span><span>Vencido: mais de ' + S.cfg.DIAS_VIDA_UTIL_AUDITORIA + ' dias</span></div>';
   el.innerHTML = '<div id="mbanner"></div>' + avisoJanelaMatriz() + '<div class="card"><div class="toolbar">' + chips + '</div><div class="toolbar mfil" id="mleg"></div>' + nota +
     '<small class="muted">' + (tipoProc(proc) ? 'Cada card é ' + (tipoProc(proc) === 'Doca' ? 'uma doca' : 'um cluster') + '.' : 'Cada card é o time de um líder.') + (pode('auditar') ? ' Clique para auditar.' : '') + '</small><div id="mg" class="mgrid" style="margin-top:12px">' + skel(6, 'sk-card') + '</div></div>';
@@ -144,7 +144,7 @@ function removerColab(F, nome) {
 }
 function novoForm(p, chave) {
   // cid: identifica este formulário; se o envio for repetido (rede caiu, erro depois de gravar), o servidor não grava duas vezes
-  const F = { processo: p || S.procs[0] || '', doca: '', colaboradores: [], lider: '', turno: '', obs: '', resp: {}, t: {}, k: '', err: {}, faltam: [], busy: false, cid: 'f-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
+  const F = { processo: p || S.procsForm[0] || '', doca: '', colaboradores: [], lider: '', turno: '', obs: '', resp: {}, t: {}, k: '', err: {}, faltam: [], busy: false, cid: 'f-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) };
   if (chave) { if (tipoProc(F.processo)) aplicarDoca(F, chave); else aplicarLider(F, chave); }
   S.F = F;
 }
@@ -182,7 +182,7 @@ async function abrirForm(p, chave) {
   const F0 = S.F;
   if (!tipoProc(p)) {
     let r = null, falhou = false;
-    try { r = await rpc('getRascunhoLider', chave); } catch (e) { r = null; falhou = true; }
+    try { r = await rpc('getRascunhoLider', chave, p); } catch (e) { r = null; falhou = true; }
     if (S.F !== F0) return; // outro card foi aberto enquanto esta resposta vinha
     if (r) { aplicarEstado(F0, r.estado); F0.k = r.chave; }
     else if (falhou) F0.noAuto = chaveF(F0);
@@ -235,7 +235,7 @@ document.addEventListener('click', function (e) {
 });
 function renderForm(rolar) {
   const F = S.F; if (!F) return;
-  if (!S.procs.length) { $('#v-form').innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados para auditoria.') + '</div>'; return; }
+  if (!S.procsForm.length) { $('#v-form').innerHTML = '<div class="card">' + vz('Seu perfil não tem processos liberados para auditoria.') + '</div>'; return; }
   const tipo = tipoProc(F.processo), itens = perg(F.processo), E = F.err || {}, mu = multi(F.processo);
   const inv = function (c) { return E[c] ? 'invalid' : ''; };
   const em = function (c) { return '<span class="err" data-ferr="' + c + '">' + esc(E[c] || '') + '</span>'; };
@@ -259,7 +259,7 @@ function renderForm(rolar) {
   pedirAvisoRotina(F);
   $('#v-form').innerHTML = avisoJanelaForm(F.processo) + '<div id="avRot" role="status" aria-live="polite">' + esc(AV_ROT.chave === F.cid + '|' + F.processo ? AV_ROT.txt : '') + '</div>' + (nErr ? '<div class="alert" id="falerta">' + ic('alert', 16) + '<span>Há campos obrigatórios pendentes. Corrija os itens destacados em vermelho.</span></div>' : '') +
     '<div class="card grid">' +
-    '<label>Processo' + star + '<select data-f="processo" class="' + inv('processo') + '">' + opts(S.procs, F.processo) + '</select>' + em('processo') + '</label>' +
+    '<label>Processo' + star + '<select data-f="processo" class="' + inv('processo') + '">' + '<option value="">Selecione…</option>' + opcoesProc(S.procsForm, F.processo) + '</select>' + em('processo') + '</label>' +
     (tipo ? '<label>' + (tipo === 'Doca' ? 'Doca' : 'Cluster') + star + '<select data-f="doca" class="' + inv('doca') + '">' + optsEst(tipo, F.doca) + '</select>' + em('doca') + '</label>' : '') +
     '<div class="lab" style="grid-column:span 2;min-width:260px">' + labCol + (tags ? '<div class="tags">' + tags + '</div>' : '') +
     (mu || !F.colaboradores.length ? '<div class="cb"><input type="text" id="cbIn" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbList" class="' + inv('colaborador') + '" placeholder="' + esc(ph) + '">' +
@@ -462,6 +462,7 @@ document.addEventListener('input', function (e) {
 const SCH = {
   Cad_Estrutura: [['Tipo', ['Doca', 'Cluster'], 1, 'Tipo'], ['Identificador', 'text', 1, 'Identificador (ex: A-10)'], ['Cor', 'COR', 1, 'Cor'], ['Simbolo', 'SIMB', 1, 'Símbolo'], ['Lider_Padrao', 'LIDER', 0, 'Líder padrão'], ['Turno_Padrao', 'TURNO', 0, 'Turno padrão']],
   Cad_Pessoas: [['Nome', 'text', 1, 'Nome'], ['Cargo', ['Líder', 'Colaborador'], 1, 'Cargo'], ['Turno', 'TURNO', 1, 'Turno'], ['Lider', 'LIDER', 0, 'Líder (obrigatório p/ colaborador)'], ['Status_Ativo', ['Sim', 'Não'], 1, 'Ativo']],
+  Cad_Processos: [['Processo', 'text', 1, 'Nome do processo', 40], ['Tipo_Alvo', 'TIPOPROC', 1, 'O que o processo audita'], ['Nome_EN', 'text', 0, 'Nome em inglês (opcional)', 40], ['Nome_ES', 'text', 0, 'Nome em espanhol (opcional)', 40]],
   Cad_Processos_Perguntas: [['Processo', 'PROC', 1, 'Processo'], ['ID_Subprocesso', 'text', 1, 'Sub-processo'], ['Descricao_Item', 'text', 1, 'Descrição do item'], ['Requisito_Critico', ['Sim', 'Não'], 1, 'Peso: Crítico (Sim) ou Importante (Não)'], ['Subprocesso_EN', 'text', 0, 'Sub-processo em inglês (opcional)'], ['Subprocesso_ES', 'text', 0, 'Sub-processo em espanhol (opcional)'], ['Descricao_EN', 'text', 0, 'Descrição em inglês (opcional)'], ['Descricao_ES', 'text', 0, 'Descrição em espanhol (opcional)'], ['Feedback_Imediato', ['Sim', 'Não'], 0, 'Feedback imediato (não conforme gera feedback na hora)'],
     ['Como_Auditar', 'area', 0, 'Como auditar (opcional)', 1000], ['Como_Auditar_EN', 'area', 0, 'Como auditar em inglês (opcional)', 1000], ['Como_Auditar_ES', 'area', 0, 'Como auditar em espanhol (opcional)', 1000],
     ['Padrao_Correto', 'area', 0, 'Qual é o correto (opcional)', 1000], ['Padrao_Correto_EN', 'area', 0, 'Qual é o correto em inglês (opcional)', 1000], ['Padrao_Correto_ES', 'area', 0, 'Qual é o correto em espanhol (opcional)', 1000],
@@ -469,10 +470,10 @@ const SCH = {
 };
 /** Feedback imediato: só Site Leader e Admin (permissão de obrigações) veem e definem o campo; o servidor também não o envia aos outros. */
 function campoCadVisivel(c) { return c[0] !== 'Feedback_Imediato'; } // v11: a marcação foi unificada no Crítico e saiu da tela
-const ABA_NOME = { Cad_Estrutura: 'Docas e clusters', Cad_Pessoas: 'Pessoas', Cad_Processos_Perguntas: 'Perguntas' };
-const ABA_NOVO = { Cad_Estrutura: 'Nova doca ou cluster', Cad_Pessoas: 'Nova pessoa', Cad_Processos_Perguntas: 'Nova pergunta' };
-const ABA_EDIT = { Cad_Estrutura: 'Editar doca ou cluster', Cad_Pessoas: 'Editar pessoa', Cad_Processos_Perguntas: 'Editar pergunta' };
-const ABA_PERM = { Cad_Estrutura: 'cad_estrutura', Cad_Pessoas: 'cad_pessoas', Cad_Processos_Perguntas: 'cad_perguntas' };
+const ABA_NOME = { Cad_Estrutura: 'Docas e clusters', Cad_Pessoas: 'Pessoas', Cad_Processos: 'Processos', Cad_Processos_Perguntas: 'Perguntas' };
+const ABA_NOVO = { Cad_Estrutura: 'Nova doca ou cluster', Cad_Pessoas: 'Nova pessoa', Cad_Processos: 'Novo processo', Cad_Processos_Perguntas: 'Nova pergunta' };
+const ABA_EDIT = { Cad_Estrutura: 'Editar doca ou cluster', Cad_Pessoas: 'Editar pessoa', Cad_Processos: 'Editar processo', Cad_Processos_Perguntas: 'Editar pergunta' };
+const ABA_PERM = { Cad_Estrutura: 'cad_estrutura', Cad_Pessoas: 'cad_pessoas', Cad_Processos: 'cad_perguntas', Cad_Processos_Perguntas: 'cad_perguntas' };
 const abasCad = function () { return Object.keys(SCH).filter(function (k) { return pode(ABA_PERM[k]); }); };
 function campoCad(c, val) {
   const n = c[0], t = c[1], v = val == null ? '' : val;
@@ -483,7 +484,11 @@ function campoCad(c, val) {
     const arr = t === 'COR' ? S.visual.cores : S.visual.simbolos;
     h = '<select data-c="' + n + '"><option value="">Selecione…</option>' + arr.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
   } else {
-    let arr = t === 'PROC' ? S.procs : t === 'LIDER' ? lideres().map(function (p) { return p.Nome; }) : t === 'TURNO' ? S.turnos : t;
+    if (t === 'PROC') {
+      const ps = v && S.procs.indexOf(v) < 0 ? S.procs.concat([v]) : S.procs;
+      return '<label>' + esc(c[3]) + (c[2] ? ' <span class="req">*</span>' : '') + '<select data-c="' + n + '"><option value="">Selecione…</option>' + ps.map(function (x) { return '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(rotuloProc(x)) + '</option>'; }).join('') + '</select><span class="err" data-err="' + n + '"></span></label>';
+    }
+    let arr = t === 'LIDER' ? lideres().map(function (p) { return p.Nome; }) : t === 'TURNO' ? S.turnos : t;
     if (v && arr.indexOf(v) < 0) arr = arr.concat([v]);
     h = '<select data-c="' + n + '"><option value="">Selecione…</option>' + arr.map(function (x) { return '<option ' + (x === v ? 'selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
   }
@@ -551,11 +556,12 @@ function renderCad(preset) {
   const aba = S.cad, sch = SCH[aba].filter(campoCadVisivel), ed = preset ? preset.edit : S.edit;
   if (preset) S.cadOpen = true;
   S.edit = ed || null;
+  if (aba === 'Cad_Processos') return renderCadProcessos(preset);
   if (aba === 'Cad_Processos_Perguntas' && S.procs.indexOf(S.cadProc) < 0) S.cadProc = S.procs[0] || '';
   const tabs = abas.map(function (k) { return '<button type="button" class="' + (k === aba ? 'on' : '') + '" data-t="' + k + '">' + ABA_NOME[k] + '</button>'; }).join('');
   const vals0 = preset ? preset.vals : (ed || S.cadPre || {}), pcs = aba === 'Cad_Estrutura' ? parseCS(vals0.Cor_Simbolo) : null;
   const vals = pcs ? Object.assign({ Cor: pcs.cor, Simbolo: pcs.simbolo }, vals0) : vals0;
-  const chips = aba === 'Cad_Processos_Perguntas' ? S.procs.map(function (p) { return '<button type="button" class="chip ' + (p === S.cadProc ? 'on' : '') + '" data-cp="' + esc(p) + '">' + esc(p) + '</button>'; }).join('') :
+  const chips = aba === 'Cad_Processos_Perguntas' ? S.procs.map(function (p) { return '<button type="button" class="chip ' + (p === S.cadProc ? 'on' : '') + '" data-cp="' + esc(p) + '">' + esc(rotuloProc(p)) + '</button>'; }).join('') :
     (FILTROS_CAD[aba] || []).map(function (f) { return '<button type="button" class="chip ' + ((S.cadF || '') === f[0] ? 'on' : '') + '" data-cf="' + esc(f[0]) + '">' + esc(f[1]) + '</button>'; }).join('');
   const titulo = ed ? ABA_EDIT[aba] : ABA_NOVO[aba];
   $('#v-cad').innerHTML = '<div class="tabs">' + tabs + '</div>' +
@@ -626,6 +632,7 @@ function validarCad(aba, o, row) {
   return e;
 }
 async function salvarCad() {
+  if (S.cad === 'Cad_Processos') return salvarProcessoUI();
   if (S.busy) return;
   const aba = S.cad, o = lerFormCad(), ed = S.edit;
   $$('#v-cad .invalid').forEach(function (i) { i.classList.remove('invalid'); });
@@ -696,7 +703,7 @@ document.addEventListener('click', function (e) {
   if (!t.closest('.rmw') && S.cadMenu !== undefined && S.cadMenu > -1) { S.cadMenu = -1; listaCad(); }
   if (t.closest('[data-dr-close]')) { if (!S.busy) fecharDrawer(); return; }
   const b = t.closest('button'); if (!b) return;
-  if (b.dataset.t) { if (S.busy) return; S.cad = b.dataset.t; S.edit = null; S.cadOpen = false; S.cadF = ''; S.cadQ = ''; S.cadMenu = -1; renderCad(); }
+  if (b.dataset.t) { if (S.busy) return; S.procLinhas = null; S.procFalhou = false; S.cad = b.dataset.t; S.edit = null; S.cadOpen = false; S.cadF = ''; S.cadQ = ''; S.cadMenu = -1; renderCad(); }
   else if (b.dataset.cp !== undefined) { S.cadProc = b.dataset.cp; renderCad(); }
   else if (b.dataset.cf !== undefined) { S.cadF = b.dataset.cf; renderCad(); }
   else if (b.id === 'cNovo') { if (!S.busy) abrirDrawer(null, S.cad === 'Cad_Processos_Perguntas' ? { Processo: S.cadProc } : null); }
@@ -814,7 +821,7 @@ function janelaFechadaAgora(proc) {
 function faixaJ(j) { return j.txtIni + ' ' + tr('às') + ' ' + j.txtFim; }
 function avisoJanelaMatriz() {
   if (!pode('auditar')) return '';
-  const f = S.procs.map(function (p) { const j = janelaFechadaAgora(p); return j ? p + ' (' + faixaJ(j) + ')' : ''; }).filter(Boolean);
+  const f = S.procsForm.map(function (p) { const j = janelaFechadaAgora(p); return j ? nomeProc(p) + ' (' + faixaJ(j) + ')' : ''; }).filter(Boolean);
   return f.length ? '<div class="note warn" data-janela-aviso style="margin-bottom:12px">' + ic('clock', 16) + '<span><span>Fora da janela de horário agora:</span> ' + esc(f.join('; ')) + '</span></div>' : '';
 }
 function avisoJanelaForm(proc) {
@@ -828,7 +835,7 @@ async function loadJanelas() {
   let r;
   try { r = await rpc('getJanelas'); } catch (e) { el.innerHTML = '<div class="card" style="max-width:760px" role="alert">Não foi possível carregar as janelas de horário.</div>'; return; }
   if (!$('#cfgJanela')) return;
-  const procs = Object.keys(r.efetivo || {});
+  const ativosCli = procsAtivosCli(), procs = Object.keys(r.efetivo || {}).filter(function (p) { return ativosCli.indexOf(p) > -1; });
   const linhaJ = function (s0, p, n, txt) {
     const livre = s0 === 'h' && String(txt || '').toUpperCase() === 'LIVRE', j = livre ? null : lerJanelaCli(txt), id = 'jn' + s0 + n, dis = livre ? ' disabled' : '';
     const dias = DIAS_J.map(function (d, i) { return '<label class="perm"><input type="checkbox" data-jdia="' + (i + 1) + '"' + (!j || j.dias.indexOf(i + 1) > -1 ? ' checked' : '') + dis + '><span>' + d + '</span></label>'; }).join('');
@@ -893,7 +900,7 @@ function loadCfgBase() {
     '<label>Feedback obrigatório: auditorias abaixo da nota média <span class="req">*</span><input type="number" min="1" max="50" step="1" id="k5" aria-describedby="k5d e5" value="' + esc(S.cfg.FEEDBACK_MIN_AUDITORIAS == null ? 3 : S.cfg.FEEDBACK_MIN_AUDITORIAS) + '"><small class="muted" id="k5d">Quantas auditorias abaixo da nota média, em 30 dias, tornam o feedback obrigatório. Vale para os próximos feedbacks gerados; os que já existem não mudam.</small><span class="err" id="e5"></span></label></div>' +
     '<div class="card" style="max-width:760px"><b>Como as cores são definidas</b><div id="kFaixas" class="legend" style="flex-direction:column;gap:6px"></div></div>' +
     '<div class="card" style="max-width:760px"><b>Vários colaboradores por auditoria</b><p class="muted">Marque os processos em que uma mesma auditoria pode valer para mais de um colaborador (até ' + MAX_COLAB + '). A nota é única e vale para todos.</p>' +
-    '<div class="grid" id="kMulti">' + S.procs.map(function (p) { return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"' + (multi(p) ? ' checked' : '') + '><span><b>' + esc(p) + '</b></span></label>'; }).join('') + '</div></div>' +
+    '<div class="grid" id="kMulti">' + procsAtivosCli().map(function (p) { return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"' + (multi(p) ? ' checked' : '') + '><span><b>' + esc(nomeProc(p)) + '</b></span></label>'; }).join('') + '</div></div>' +
     '<div class="savebar hidden" id="cfgBar" role="status"><span>Alterações não salvas</span><span class="sp"></span><button type="button" class="btn" id="kDesc">Descartar</button><button type="button" class="btn pri" id="kSalvar">Salvar configurações</button></div>';
   const foto = function () { return [$('#k1').value, $('#k2').value, $('#k3').value, $('#k4').value, $('#k5').value].concat($$('#kMulti input').map(function (i) { return i.checked ? '1' : '0'; })).join('|'); };
   let base = foto();

@@ -101,7 +101,7 @@ function drawGeral(el, d) {
         plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + c.dataset.counts[c.dataIndex] + ' (' + String(c.parsed.y).replace('.', ',') + '%)'; } } } } } });
   };
   const procs = S.procs.filter(function (p) { return A.pp[p]; });
-  pct100('g1', procs, A.pp);
+  pct100('g1', procs, A.pp, rotuloProc);
   const tur = Object.keys(A.tu).sort();
   pct100('g2', tur, A.tu);
   const lbl = d.sem.map(function (x) { return x.k.slice(8, 10) + '/' + x.k.slice(5, 7); });
@@ -232,7 +232,7 @@ function abrirAjuste() {
     '<label>Motivo (opcional)<input id="aj-motivo" maxlength="200"><span class="err" data-ae="motivo"></span></label></div>' +
     '<div id="aj-exc" hidden><div class="grid"><label>Quantidade (vazio = igual à meta)<input type="number" id="aj-qtd" min="1" max="9999" step="1"><span class="err" data-ae="qtd"></span></label>' +
     '<label>Modo<select id="aj-modo"><option value="">Igual à meta</option>' + Object.keys(ROT_MODO).map(function (k) { return '<option value="' + k + '">' + ROT_MODO[k] + '</option>'; }).join('') + '</select><span class="err" data-ae="modo"></span></label></div>' +
-    '<div class="sect">Processos (vazio = igual à meta)</div><div class="grid" id="aj-procs">' + S.procs.map(function (p) { return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"><span><b>' + esc(p) + '</b></span></label>'; }).join('') + '</div><span class="err" data-ae="processos"></span>' +
+    '<div class="sect">Processos (vazio = igual à meta)</div><div class="grid" id="aj-procs">' + procsAtivosCli().map(function (p) { return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"><span><b>' + esc(nomeProc(p)) + '</b></span></label>'; }).join('') + '</div><span class="err" data-ae="processos"></span>' +
     '<div class="sect">Dias da semana (vazio = igual à meta)</div><div class="grid" id="aj-dias">' + caixasDias([]) + '</div><span class="err" data-ae="dias"></span></div>' +
     '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="aj-ok">Salvar ajuste</button></div>');
   const tipo = function () {
@@ -284,8 +284,8 @@ function abrirMeta(id) {
     '<label>Descrição (opcional)<input id="mt-desc" maxlength="200" value="' + esc(v.desc) + '"><span class="err" data-me="desc"></span></label></div>' +
     '<div id="mt-rot"' + (freq ? '' : ' hidden') + '><div class="grid"><label>Modo<select id="mt-modo">' + Object.keys(ROT_MODO).map(function (k) { return '<option value="' + k + '"' + (k === (v.modo || 'Livre') ? ' selected' : '') + '>' + ROT_MODO[k] + '</option>'; }).join('') + '</select><span class="err" data-me="modo"></span></label></div>' +
     '<div class="sect">Dias da semana</div><div class="grid" id="mt-dias">' + caixasDias(dias) + '</div><span class="err" data-me="dias"></span></div>' +
-    '<div class="sect">Processos (vazio = qualquer processo)</div><div class="grid" id="mt-procs">' + S.procs.map(function (p) {
-      return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"' + (v.processos.indexOf(p) > -1 ? ' checked' : '') + '><span><b>' + esc(p) + '</b></span></label>';
+    '<div class="sect">Processos (vazio = qualquer processo)</div><div class="grid" id="mt-procs">' + procsComMarcados(v.processos).map(function (p) {
+      return '<label class="perm"><input type="checkbox" value="' + esc(p) + '"' + (v.processos.indexOf(p) > -1 ? ' checked' : '') + '><span><b>' + esc(rotuloProc(p)) + '</b></span></label>';
     }).join('') + '</div><span class="err" data-me="processos"></span>' +
     '<label class="perm" style="margin-top:12px"><input type="checkbox" id="mt-ativa"' + (v.ativa ? ' checked' : '') + '><span><b>Meta ativa</b><small>Metas inativas deixam de aparecer para o auditor.</small></span></label>' +
     '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-fechar>Cancelar</button><button type="button" class="btn pri" id="mt-ok">Salvar meta</button></div>');

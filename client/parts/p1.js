@@ -168,7 +168,7 @@ const pessoasAtivas = function () { return S.db.Cad_Pessoas.filter(function (p) 
 const lideres = function () { return pessoasAtivas().filter(function (p) { return p.Cargo === 'Líder'; }); };
 const colabs = function () { return pessoasAtivas().filter(function (p) { return p.Cargo === 'Colaborador'; }); };
 const perg = function (proc) { return S.db.Cad_Processos_Perguntas.filter(function (p) { return p.Processo === proc; }); };
-const tipoProc = function (p) { return S.tipos[p] || ''; };
+const tipoProc = function (p) { const i = procInfo(p); return i ? i.tipo : ((S.tipos || {})[p] || ''); };
 const multi = function (p) { return !!(S.cfg.MULTI && S.cfg.MULTI[p]); };
 const semLinha = function (o) { const c = Object.assign({}, o); delete c._row; delete c._saving; delete c.editavel; return c; };
 /* <dialogo> */
@@ -188,6 +188,8 @@ function dlgAtualizarFundo() {
     const dentro = dlgPilha.some(function (d) { const el = document.querySelector(d.sel); return el && f.contains(el); });
     if (dlgPilha.length && !dentro) f.setAttribute('inert', ''); else f.removeAttribute('inert');
   });
+  // trava a rolagem do fundo enquanto há diálogo visível (um drawer numa tela escondida por nav() não conta)
+  document.documentElement.classList.toggle('dlg-aberto', dlgPilha.some(function (d) { const el = document.querySelector(d.sel); return el && !el.closest('.hidden'); }));
 }
 /** Abre (ou reabre) o diálogo do seletor. inicial: onde pôr o foco; volta: quem abriu (padrão: o foco atual),
     ou um seletor, quando o botão de origem será redesenhado antes do fechamento. */
@@ -260,9 +262,8 @@ function chipEst(proc, id) {
 
 /* ---------- carga, menu e navegação ---------- */
 function aplicarBase(b) {
-  S.cfg = b.config; S.procs = b.processos; S.tipos = b.tipos; S.db = b.db; S.visual = b.visual || { cores: [], simbolos: [] };
+  S.cfg = b.config; aplicarBootProcs(b); S.db = b.db; S.visual = b.visual || { cores: [], simbolos: [] };
   S.turnos = b.turnos || S.turnos; S.auditores = b.auditores || []; S.pend = b.pendentes || 0; S.metasNovas = b.metasNovas || 0; S.janelas = b.janelas || {}; S.tz = b.tz || ''; aplicarFb(b.fb, b.user);
-  if (!S.mp || S.procs.indexOf(S.mp) < 0) S.mp = S.procs[0] || '';
 }
 /** O item "Autorizações" só aparece sozinho quando a pessoa não tem a tela Acessos (nela, vira uma aba). */
 const autorizarSolo = function () { return tela('autorizar') && !tela('acessos'); };
@@ -356,7 +357,7 @@ function renderNav() {
 }
 const LOAD = {
   matriz: function () { return loadMatriz(); }, form: function () { if (!S.F) novoForm(); renderForm(); }, minhas: function () { return loadMinhas(); }, programacao: function () { return loadProgramacao(); }, feedbacks: function () { return loadFeedbacksMeus(); },
-  cad: function () { renderCad(); }, cfg: function () { loadCfg(); }, acessos: function () { return loadAcessos(); }, autorizar: function () { return loadAutorizar(); }, log: function () { return loadLog(); }
+  cad: function () { S.procLinhas = null; S.procFalhou = false; renderCad(); }, cfg: function () { loadCfg(); }, acessos: function () { return loadAcessos(); }, autorizar: function () { return loadAutorizar(); }, log: function () { return loadLog(); }
 };
 function nav(v) {
   if (v === 'autorizar' && tela('acessos')) { S.acTab = 'autorizar'; v = 'acessos'; }
@@ -365,6 +366,7 @@ function nav(v) {
   if (v !== 'acessos') S.acSol = null;
   if (antes !== v) S.det = null;
   $$('.view').forEach(function (e) { e.classList.toggle('hidden', e.id !== 'v-' + v); });
+  dlgAtualizarFundo(); // a classe dlg-aberto acompanha a tela visível
   $('#fbar').classList.toggle('hidden', REL.indexOf(v) < 0);
   $('#btnPrint').classList.toggle('hidden', REL.indexOf(v) < 0 || v === 'export');
   $('#titulo').textContent = TIT[v];
@@ -391,7 +393,7 @@ function opcoes(lista, atual, todos) {
 }
 function fbarFill() {
   const F = S.flt;
-  $('#f-processo').innerHTML = opcoes(S.procs, F.processo);
+  $('#f-processo').innerHTML = opcoes(S.procs.map(function (p) { return [p, rotuloProc(p)]; }), F.processo);
   const tipos = F.processo ? [tipoProc(F.processo)].filter(Boolean) : ['Doca', 'Cluster'], docas = [];
   tipos.forEach(function (t) { estr(t).forEach(function (e) { if (docas.indexOf(e.Identificador) < 0) docas.push(e.Identificador); }); });
   if (F.doca && docas.indexOf(F.doca) < 0) F.doca = '';

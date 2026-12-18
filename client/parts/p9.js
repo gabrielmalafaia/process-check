@@ -37,8 +37,8 @@ function desenharProgramacao() {
   const opts = '<option value="">' + esc(tr('Escolha a pessoa')) + '</option>' + R.responsaveis.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome); }).map(function (u) {
     return '<option value="' + esc(u.email) + '"' + (f.email === u.email ? ' selected' : '') + '>' + esc(u.nome + ' (' + u.perfil + ')') + '</option>';
   }).join('');
-  const grupo = function (attr, itens, marc, leg) {
-    return '<fieldset class="grp-f"><legend class="sect">' + esc(leg) + '</legend><div class="grid">' + itens.map(function (x) { return '<label class="perm"><input type="checkbox" ' + attr + '="' + esc(x) + '"' + (marc.indexOf(x) > -1 ? ' checked' : '') + '><span><b>' + esc(x) + '</b></span></label>'; }).join('') + '</div></fieldset>';
+  const grupo = function (attr, itens, marc, leg, rot) {
+    return '<fieldset class="grp-f"><legend class="sect">' + esc(leg) + '</legend><div class="grid">' + itens.map(function (x) { return '<label class="perm"><input type="checkbox" ' + attr + '="' + esc(x) + '"' + (marc.indexOf(x) > -1 ? ' checked' : '') + '><span><b>' + esc(rot ? rot(x) : x) + '</b></span></label>'; }).join('') + '</div></fieldset>';
   };
   el.innerHTML = '<div class="card"><div class="hd"><b>' + esc(tr('Programar auditorias')) + '</b></div>' +
     '<p class="muted" style="margin:6px 0 10px">' + esc(tr('Defina quantas auditorias a pessoa deve fazer e até quando. Ela recebe um aviso por e-mail e vê a meta em Minhas metas. A meta só conta auditorias que a regra de auditoria dela permite.')) + '</p>' +
@@ -49,7 +49,7 @@ function desenharProgramacao() {
     '<label class="fld"><span>' + esc(tr('Prazo final')) + '</span><input id="pgFim" type="date" value="' + esc(f.fim) + '"></label></div>' +
     '<label class="fld"><span>' + esc(tr('Observação (opcional)')) + '</span><input id="pgDesc" type="text" maxlength="200" value="' + esc(f.desc) + '"></label>' +
     '<details style="margin-top:8px"><summary>' + esc(tr('Limitar a processos, turnos, cores ou times (opcional)')) + '</summary>' +
-    grupo('data-pg-p', R.processos, f.processos, tr('Processos (nenhum marcado = todos)')) +
+    grupo('data-pg-p', R.processos, f.processos, tr('Processos (nenhum marcado = todos)'), nomeProc) +
     grupo('data-pg-tu', R.turnos, f.turnos, tr('Turnos (nenhum marcado = todos)')) +
     grupo('data-pg-c', R.cores, f.cores, tr('Cores e símbolos das docas e clusters (nenhum marcado = todos)')) +
     grupo('data-pg-t', R.times, f.times, tr('Quais times (nenhum marcado = todos)')) + '</details>' +

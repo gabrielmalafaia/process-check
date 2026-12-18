@@ -42,10 +42,14 @@ function avisoResumo_(a) { return avisoLigado_() ? { versao: avisoVersao_(), tex
 /** Registra uma ação de escrita. Nunca derruba a operação principal. */
 /** Conta as falhas de gravação do log para a tela de Log avisar (nada fica mudo). */
 function contarFalhaLog_() { try { const p = PropertiesService.getScriptProperties(); p.setProperty('LOG_FALHAS', String(Number(p.getProperty('LOG_FALHAS') || 0) + 1)); } catch (e) { /* sem propriedades */ } }
+/** Linha de Log_Atividade (8 valores, na ordem de ABAS.Log_Atividade). logAtiv_ e a compensação da cascata usam a mesma montagem. */
+function linhaLog_(a, acao, alvo, detalhe, hubLog) {
+  return [agora_(), limpar_(hubLog !== undefined ? hubLog : (a.hub || '')), limpar_(a.email || ''), limpar_(a.nome || ''), limpar_(a.perfil || ''), limpar_(String(acao).slice(0, 120)), limpar_(String(alvo == null ? '' : alvo).slice(0, 200)), limpar_(String(detalhe == null ? '' : detalhe).slice(0, 600))];
+}
 function logAtiv_(a, acao, alvo, detalhe, hubLog) {
   try {
     comLock_(function () {
-      anexar_('Log_Atividade', [agora_(), limpar_(hubLog !== undefined ? hubLog : (a.hub || '')), limpar_(a.email || ''), limpar_(a.nome || ''), limpar_(a.perfil || ''), limpar_(String(acao).slice(0, 120)), limpar_(String(alvo == null ? '' : alvo).slice(0, 200)), limpar_(String(detalhe == null ? '' : detalhe).slice(0, 600))]);
+      anexar_('Log_Atividade', linhaLog_(a, acao, alvo, detalhe, hubLog));
     });
   } catch (e) { console.error('Falha ao gravar o log de atividade (' + acao + '): ' + e.message); contarFalhaLog_(); /* o log não pode impedir a ação já concluída */ }
 }

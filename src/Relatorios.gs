@@ -94,8 +94,8 @@ function ultimas_() {
     const hv = iso && s.getLastColumn() >= HUB_ABAS.Auditorias_Historico ? s.getRange(2, HUB_ABAS.Auditorias_Historico, n, 1).getValues() : null;
     s.getRange(2, 2, n, 8).getValues().forEach(function (r, i) {
       const ts = tsStr_(r[0]), p = String(r[1]);
-      if (!ts || PROCESSOS.indexOf(p) < 0 || isNaN(Number(r[7]))) return;
-      const key = (iso ? (hv ? String(hv[i][0]).trim() : '') : '') + '|' + p + '|' + (TIPO_PROC[p] ? String(r[2]) : String(r[4]));
+      if (!ts || !procExiste_(p) || isNaN(Number(r[7]))) return;
+      const key = (iso ? (hv ? String(hv[i][0]).trim() : '') : '') + '|' + p + '|' + (tipoProc_(p) ? String(r[2]) : String(r[4]));
       const o = m[key];
       if (!o || ts >= o.ts) m[key] = { ts: ts, pct: Number(r[7]), lider: String(r[4]), colab: String(r[3]) };
     });
@@ -109,7 +109,7 @@ function filtros_(f) {
   const per = periodo_(f.de, f.ate);
   if ((per.b - per.a) / 864e5 > MAX_PERIODO_DIAS) throw new Error('Período máximo: ' + MAX_PERIODO_DIAS + ' dias.');
   const o = { de: f.de, ate: f.ate, processo: s(f.processo), doca: s(f.doca), turno: s(f.turno), lider: s(f.lider), colaborador: s(f.colaborador), auditor: s(f.auditor).toLowerCase(), faixa: s(f.faixa), obs: s(f.obs) };
-  if (o.processo && PROCESSOS.indexOf(o.processo) < 0) throw new Error('Processo inválido.');
+  if (o.processo && !procExiste_(o.processo)) throw new Error('Processo inválido.');
   if (o.turno && TURNOS.indexOf(o.turno) < 0) throw new Error('Turno inválido.');
   if (o.faixa && ['verde', 'observacao', 'vermelho'].indexOf(o.faixa) < 0) throw new Error('Faixa inválida.');
   return o;
@@ -201,8 +201,8 @@ function stat_(rows, cfg) {
   return { n: rows.length, media: rows.length ? round1_(s / rows.length) : 0, v: v, o: o, r: r };
 }
 function agrupar_(rows, fn) { const m = Object.create(null); rows.forEach(function (r) { const k = fn(r); (m[k] = m[k] || []).push(r); }); return m; }
-function unidade_(r) { return TIPO_PROC[r.proc] ? r.doca : r.lider; }
-function rotulo_(r) { return TIPO_PROC[r.proc] ? r.doca : 'Time ' + r.lider; }
+function unidade_(r) { return tipoProc_(r.proc) ? r.doca : r.lider; }
+function rotulo_(r) { return tipoProc_(r.proc) ? r.doca : 'Time ' + r.lider; }
 function top_(rows, n) {
   const of = Object.create(null);
   rows.forEach(function (r) { r.ncs.forEach(function (id) { const k = r.proc + ' › ' + id; of[k] = (of[k] || 0) + 1; }); });
@@ -210,9 +210,9 @@ function top_(rows, n) {
 }
 function esperadas_(a, f) {
   const estr = lerAba_('Cad_Estrutura'), lids = lerAba_('Cad_Pessoas').filter(function (p) { return p.Cargo === 'Líder' && ativo_(p); }), keys = {};
-  PROCESSOS.forEach(function (pr) {
+  procsAtivos_().filter(procAuditavel_).forEach(function (pr) {
     if (!procPermitido_(a, pr) || (f.processo && f.processo !== pr)) return;
-    const t = TIPO_PROC[pr];
+    const t = tipoProc_(pr);
     if (t) estr.filter(function (e) { return e.Tipo === t && (!f.doca || e.Identificador === f.doca); }).forEach(function (e) { keys[pr + '|' + e.Identificador] = 1; });
     else if (!f.doca) lids.filter(function (l) { return (!f.lider || l.Nome === f.lider) && unidadeNoEscopo_(a, l.Nome); }).forEach(function (l) { keys[pr + '|' + l.Nome] = 1; });
   });
@@ -299,10 +299,16 @@ function baldes_(f) {
   else { let k = segunda_(f.de); while (k <= f.ate) { chaves.push(k); k = addDias_(k, 7); } }
   return { modo: modo, chaves: chaves, de: function (r) { const d = r.ts.slice(0, 10); return modo === 'dia' ? d : segunda_(d); } };
 }
+/** Processos que entram num relatório: os permitidos ao perfil e pedidos no filtro, ativos ou com auditoria no período (histórico de inativo fica). Na ordem do cadastro. */
+function procsRelatorio_(a, f, rows) {
+  const comAud = {};
+  rows.forEach(function (r) { comAud[r.proc] = 1; });
+  return procsTodos_().filter(function (p) { return procPermitido_(a, p) && (!f.processo || f.processo === p) && (procAtivo_(p) || comAud[p] === 1); });
+}
 function relAuditorias_(a, f, cfg, ex) {
   const rows = auditorias_(a, f, false).sort(function (x, y) { return y.ts.localeCompare(x.ts) || y.id.localeCompare(x.id); });
   const st = stat_(rows, cfg), total = rows.length, paginas = Math.max(1, Math.ceil(total / PAGINA)), pg = Math.min(ex.pagina, paginas);
-  const b = baldes_(f), procs = PROCESSOS.filter(function (p) { return procPermitido_(a, p) && (!f.processo || f.processo === p); }), idx = {}, mat = {};
+  const b = baldes_(f), procs = procsRelatorio_(a, f, rows), idx = {}, mat = {};
   b.chaves.forEach(function (k, i) { idx[k] = i; });
   procs.forEach(function (p) { mat[p] = b.chaves.map(function () { return 0; }); });
   rows.forEach(function (r) { if (mat[r.proc] && idx[b.de(r)] !== undefined) mat[r.proc][idx[b.de(r)]]++; });
@@ -383,7 +389,7 @@ function relAuditores_(a, f, cfg) {
 function relProc_(a, f, cfg) {
   const rows = auditorias_(a, f, true), g = agrupar_(rows, function (r) { return r.proc; }), b = baldes_(f), idx = {};
   b.chaves.forEach(function (k, i) { idx[k] = i; });
-  const linhas = PROCESSOS.filter(function (p) { return procPermitido_(a, p) && (!f.processo || f.processo === p); }).map(function (p) {
+  const linhas = procsRelatorio_(a, f, rows).map(function (p) {
     const l = g[p] || [], st = stat_(l, cfg), tu = {}, gt = agrupar_(l, function (r) { return r.turno; });
     Object.keys(gt).forEach(function (t) { tu[t] = stat_(gt[t], cfg); });
     const soma = b.chaves.map(function () { return 0; }), cnt = b.chaves.map(function () { return 0; });
@@ -394,9 +400,9 @@ function relProc_(a, f, cfg) {
 }
 function relDoca_(a, f, cfg) {
   const rows = auditorias_(a, f, false), g = agrupar_(rows, function (r) { return r.proc + '|' + r.doca; }), meio = addDias_(f.de, Math.floor((difDias_(f.de, f.ate) + 1) / 2)), linhas = [];
-  PROCESSOS.forEach(function (p) {
-    const t = TIPO_PROC[p];
-    if (!t || !procPermitido_(a, p) || (f.processo && f.processo !== p)) return;
+  procsRelatorio_(a, f, rows).forEach(function (p) {
+    const t = tipoProc_(p);
+    if (!t) return;
     lerAba_('Cad_Estrutura').filter(function (e) { return e.Tipo === t && (!f.doca || e.Identificador === f.doca); }).forEach(function (e) {
       const l = g[p + '|' + e.Identificador] || [], st = stat_(l, cfg);
       const h1 = l.filter(function (r) { return r.ts.slice(0, 10) < meio; }), h2 = l.filter(function (r) { return r.ts.slice(0, 10) >= meio; });
@@ -469,7 +475,7 @@ function relTend_(a, f, cfg) {
   b.chaves.forEach(function (k, i) { idx[k] = i; });
   const serie = b.chaves.map(function (k) { const st = stat_(g[k] || [], cfg); return { k: k, n: st.n, m: st.n ? st.media : null, v: st.v, o: st.o, r: st.r }; });
   const porProc = {};
-  PROCESSOS.filter(function (p) { return procPermitido_(a, p) && (!f.processo || f.processo === p); }).forEach(function (p) {
+  procsRelatorio_(a, f, rows).forEach(function (p) {
     const soma = b.chaves.map(function () { return 0; }), cnt = b.chaves.map(function () { return 0; });
     rows.filter(function (r) { return r.proc === p; }).forEach(function (r) { const i = idx[b.de(r)]; if (i !== undefined) { soma[i] += r.pct; cnt[i]++; } });
     porProc[p] = soma.map(function (s, i) { return cnt[i] ? round1_(s / cnt[i]) : null; });
@@ -482,9 +488,9 @@ function relDetalhe_(a, f, cfg, ex) {
   let g = Object.assign({}, f), titulo = '', sub = '';
   if (ex.kind === 'doca') {
     const p = ex.chave.split('|');
-    if (p.length !== 2 || PROCESSOS.indexOf(p[0]) < 0 || !TIPO_PROC[p[0]]) throw new Error('Unidade inválida.');
+    if (p.length !== 2 || !procExiste_(p[0]) || !tipoProc_(p[0])) throw new Error('Unidade inválida.');
     if (!procPermitido_(a, p[0])) throw new Error('Sem acesso a este processo.');
-    g.processo = p[0]; g.doca = p[1]; titulo = p[1]; sub = p[0] + ' · ' + TIPO_PROC[p[0]];
+    g.processo = p[0]; g.doca = p[1]; titulo = p[1]; sub = p[0] + ' · ' + tipoProc_(p[0]);
   } else if (ex.kind === 'colab') { g.colaborador = ex.chave; titulo = ex.chave; sub = 'Colaborador'; }
   else if (ex.kind === 'lider') { g.lider = ex.chave; titulo = 'Time ' + ex.chave; sub = 'Equipe'; }
   else throw new Error('Tipo inválido.');

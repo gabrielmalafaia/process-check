@@ -45,7 +45,7 @@ function devidoHoje_(freq) {
 function escopoTexto_(a, m) {
   const e = a.escopo;
   let t = e.modo === 'todos' ? m.todos : e.modo === 'time' ? fmtMail_(m.time, [a.nome]) : m.proprias;
-  const lim = e.processos.filter(function (p) { return PROCESSOS.indexOf(p) > -1; }).concat(e.turnos);
+  const lim = e.processos.filter(function (p) { return procExiste_(p); }).concat(e.turnos);
   if (lim.length) t += ' · ' + fmtMail_(m.so, [lim.join(', ')]);
   return t;
 }
@@ -65,7 +65,7 @@ function montarEmailRel_(a, idioma, per) {
     + cel(m.crit, A.crit) + cel(m.pend, A.pend) + '<td></td></tr></table>';
   let corpo = '';
   if (A.total) {
-    const procs = PROCESSOS.filter(function (p) { return A.pp[p]; });
+    const procs = procsTodos_().filter(function (p) { return A.pp[p]; });
     corpo += '<div style="font-size:12px;color:#6B7280;margin:4px 0 12px">' + esc_(cmp) + '</div>' + kpis
       + '<div style="font-size:14px;font-weight:bold;margin:18px 0 6px">' + esc_(m.pr) + '</div>'
       + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:13px;border-collapse:collapse"><tr style="color:#6B7280;font-size:11px"><td style="padding:4px 0">' + esc_(m.col) + '</td><td align="right">' + esc_(m.n) + '</td><td align="right">' + esc_(m.nota) + '</td></tr>'

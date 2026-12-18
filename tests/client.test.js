@@ -295,7 +295,7 @@ const TELAS_ADM = TELAS_ALL.concat('autorizar');
     const t = await abrir(A, 'cad@x.com'); await t.nav('cad');
     eq(t.$$('#v-cad .tabs button').map(b => b.textContent), ['Pessoas']);
     const a = await abrir(A, 'ana@x.com'); await a.nav('cad');
-    eq(a.$$('#v-cad .tabs button').map(b => b.textContent), ['Docas e clusters', 'Pessoas', 'Perguntas']);
+    eq(a.$$('#v-cad .tabs button').map(b => b.textContent), ['Docas e clusters', 'Pessoas', 'Processos', 'Perguntas']);
   });
   await TA('Cadastros: adicionar doca com validação, duplicidade e pré-visualização', async () => {
     const t = await abrir(A, 'ana@x.com'); await t.nav('cad');

@@ -177,10 +177,10 @@ function drawEditorPerfil() {
     const ok = meEsc.modo === 'todos' || meEsc.modo === m;
     return '<label class="perm' + (ro || !ok ? ' dis' : '') + '"><input type="radio" name="pmodo" data-pm="' + m + '"' + (p.escopo.modo === m ? ' checked' : '') + dis(!ok) + '><span><b>' + esc(MODO_TXT[m]) + '</b></span></label>';
   }).join('');
-  const chkLista = function (attr, itens, atual, meus) {
+  const chkLista = function (attr, itens, atual, meus, rot) {
     return '<div class="grid">' + itens.map(function (x) {
       const ok = !meus.length || meus.indexOf(x) > -1;
-      return '<label class="perm' + (ro || !ok ? ' dis' : '') + '"><input type="checkbox" ' + attr + '="' + esc(x) + '"' + (atual.indexOf(x) > -1 ? ' checked' : '') + dis(!ok) + '><span><b>' + esc(x) + '</b></span></label>';
+      return '<label class="perm' + (ro || !ok ? ' dis' : '') + '"><input type="checkbox" ' + attr + '="' + esc(x) + '"' + (atual.indexOf(x) > -1 ? ' checked' : '') + dis(!ok) + '><span><b>' + esc(rot ? rot(x) : x) + '</b></span></label>';
     }).join('') + '</div>';
   };
   $('#pfEd').innerHTML = '<div class="card"><div class="hd"><b>' + (p.novo ? 'Novo perfil' : 'Perfil: ' + esc(p.nome)) + '</b>' + (p.novo ? '' : '<span class="muted">' + (p.usuarios || 0) + ' usuário(s)</span>') + '</div>' +
@@ -191,7 +191,7 @@ function drawEditorPerfil() {
     '<div class="sect">Quais telas aparecem no menu</div>' + telasH + '<span class="err" data-pe="telas"></span>' +
     '<div class="sect">Quais dados enxerga</div><div class="grid">' + modos + '</div>' +
     '<p class="muted" style="margin:6px 0 0">' + esc(tr('"Somente o time dele" identifica o líder pelo nome do usuário, que deve ser igual ao do líder no cadastro de pessoas (acento e maiúsculas não importam). Vale para relatórios, Matriz e listas. O limite por turno é opcional e soma-se a este.')) + '</p>' +
-    '<div class="sect">Limitar por processo (nenhum marcado = todos)</div>' + chkLista('data-pp2', S.ac.processos, p.escopo.processos, meEsc.processos) +
+    '<div class="sect">Limitar por processo (nenhum marcado = todos)</div>' + chkLista('data-pp2', S.ac.processos, p.escopo.processos, meEsc.processos, rotuloProc) +
     '<div class="sect">Limitar por turno (nenhum marcado = todos)</div>' + chkLista('data-pt2', S.ac.turnos, p.escopo.turnos, meEsc.turnos) + '<span class="err" data-pe="escopo"></span>' +
     '<div style="margin-top:16px" id="pfResumo">' + resumoPerf(p) + '</div>' +
     (ro ? '' : '<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="pfSalvar">' + (p.novo ? 'Criar perfil' : 'Salvar perfil') + '</button>' + (p.novo || p.sistema ? '' : '<button type="button" class="btn bad" id="pfExcluir">' + ic('trash', 14) + 'Excluir perfil</button>') + '</div>') + '</div>';

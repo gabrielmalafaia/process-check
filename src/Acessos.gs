@@ -118,7 +118,7 @@ function perfilOut_(p, meu) { return { nome: p.nome, desc: p.desc, perms: p.perm
 function listarAcessos() {
   const a = exigirAcesso_();
   if (!(tem_(a, 'usuarios') || tem_(a, 'perfis') || tem_(a, 'regras_lider'))) throw new Error('Seu perfil não tem acesso a esta tela.');
-  const pf = perfis_(), out = { perms: PERMS, telas: TELAS, processos: PROCESSOS, turnos: TURNOS, pode: { usuarios: tem_(a, 'usuarios'), perfis: tem_(a, 'perfis'), regras: tem_(a, 'regras_lider') }, meuPerfil: a.perfil };
+  const pf = perfis_(), out = { perms: PERMS, telas: TELAS, processos: procsTodos_(), turnos: TURNOS, pode: { usuarios: tem_(a, 'usuarios'), perfis: tem_(a, 'perfis'), regras: tem_(a, 'regras_lider') }, meuPerfil: a.perfil };
   out.reqTela = REQ_TELA; out.permTela = PERM_TELA;
   out.perfis = Object.keys(pf).map(function (n) { return perfilOut_(pf[n], a.pf); });
   const contar = {};
@@ -243,7 +243,7 @@ function salvarPerfil(obj, novo) {
   if (telasIn.some(function (x) { return TELA_IDS.indexOf(x) < 0; })) erros.telas = 'Tela inválida.';
   const e0 = o.escopo || {};
   if (MODOS.indexOf(e0.modo) < 0) erros.escopo = 'Escolha quais dados o perfil enxerga.';
-  else if ((e0.processos || []).some(function (x) { return PROCESSOS.indexOf(x) < 0; }) || (e0.turnos || []).some(function (x) { return TURNOS.indexOf(x) < 0; })) erros.escopo = 'Processo ou turno inválido.';
+  else if ((e0.processos || []).some(function (x) { return !procExiste_(x); }) || (e0.turnos || []).some(function (x) { return TURNOS.indexOf(x) < 0; })) erros.escopo = 'Processo ou turno inválido.';
   if (!novo && nome === 'Admin') return { ok: false, msg: 'O perfil Admin é protegido e não pode ser editado.' };
   if (novo && semAcento_(nome) === 'admin') erros.nome = 'Este nome é reservado.';
   if (!erros.perms && !erros.telas && !erros.escopo) {

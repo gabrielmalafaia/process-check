@@ -72,7 +72,7 @@ function listarMetasLider() {
     ok: true, hoje: hoje, metas: metasLiderComProgresso_(linhas, hoje),
     responsaveis: responsaveisMeta_(a).map(function (u) { return { email: emailDe_(u.Email_Google), nome: String(u.Nome), perfil: String(u.Perfil) }; }),
     times: lerAba_('Cad_Pessoas').filter(function (p) { return p.Cargo === 'Líder' && ativo_(p); }).map(function (p) { return String(p.Nome); }),
-    turnos: TURNOS, processos: PROCESSOS, cores: Object.keys(cores).sort()
+    turnos: TURNOS, processos: procsAtivos_(), cores: Object.keys(cores).sort()
   };
 }
 function salvarMetaLider(obj) {
@@ -80,7 +80,8 @@ function salvarMetaLider(obj) {
   const email = emailDe_(o.email), qtd = (typeof o.qtd === 'number' || /^\d{1,4}$/.test(String(o.qtd).trim())) ? Number(o.qtd) : NaN, desc = String(o.desc == null ? '' : o.desc).trim();
   const cores = {}; lerAba_('Cad_Estrutura').forEach(function (e) { const c = canonCS_(e.Cor_Simbolo); if (c) cores[c] = 1; });
   const lids = lerAba_('Cad_Pessoas').filter(function (p) { return p.Cargo === 'Líder' && ativo_(p); }).map(function (p) { return String(p.Nome); });
-  const times = listaTexto_(o.times, lids, 100), turnos = listaTexto_(o.turnos, TURNOS, TURNOS.length), cs = listaTexto_(o.cores, Object.keys(cores), 200), procs = listaTexto_(o.processos, PROCESSOS, PROCESSOS.length);
+  const todosProcs = procsAtivos_();
+  const times = listaTexto_(o.times, lids, 100), turnos = listaTexto_(o.turnos, TURNOS, TURNOS.length), cs = listaTexto_(o.cores, Object.keys(cores), 200), procs = listaTexto_(o.processos, todosProcs, todosProcs.length);
   if (times === null) erros.times = 'Time inválido.';
   if (turnos === null) erros.turnos = 'Turno inválido.';
   if (cs === null) erros.cores = 'Cor ou símbolo inválido.';

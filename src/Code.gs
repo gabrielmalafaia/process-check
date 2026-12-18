@@ -13,9 +13,12 @@
  *  - Publicar como: Executar como "Eu (dono)" e acesso "Qualquer pessoa da organização". A planilha NÃO deve ser compartilhada
  *    com os usuários (senão eles abrem a planilha e burlam as restrições). Veja a aba Acessos > Segurança.
  */
-const PROCESSOS = ['Recebimento', 'Indução', 'Separação', 'Sorting', 'Compra', 'Expedição'];
+/** Semente da aba Cad_Processos (migração e fallback quando a aba não existe). A lista viva vem de processos_(). */
+const PROCESSOS_SEMENTE = ['Recebimento', 'Indução', 'Separação', 'Sorting', 'Compra', 'Expedição'];
 /** Tipo de unidade auditada por processo. '' = sem doca/cluster (Indução: auditada por colaborador, agrupada por líder). */
-const TIPO_PROC = { 'Recebimento': 'Doca', 'Indução': '', 'Separação': 'Cluster', 'Sorting': 'Cluster', 'Compra': 'Cluster', 'Expedição': 'Doca' };
+const TIPO_PROC_SEMENTE = { 'Recebimento': 'Doca', 'Indução': '', 'Separação': 'Cluster', 'Sorting': 'Cluster', 'Compra': 'Cluster', 'Expedição': 'Doca' };
+const PROC_MAX_ATIVOS = 30;
+const PROC_NOME_MAX = 40;
 const TURNOS = ['T1', 'T2', 'T3'];
 const RASCUNHO_DIAS = 3;
 const MAX_COLAB = 10;
@@ -52,7 +55,9 @@ const ABAS = {
   Feedback_Pendencias: ['ID_Pend', 'Chave', 'Colaborador', 'Time_Snap', 'Turno_Snap', 'Janela_Ini', 'Janela_Fim', 'Qtd', 'IDs_Auditorias', 'Nota_Corte', 'Gerada_Em', 'Status', 'Designado_Email', 'Designado_Nome', 'Designado_Por', 'Designado_Em', 'Prazo', 'Visto_Em', 'Aviso_Em', 'Hub'],
   Feedback_Registros: ['ID_Reg', 'ID_Pend', 'Colaborador', 'Time_Snap', 'Turno_Snap', 'Autor_Email', 'Autor_Nome', 'Designado_Por', 'Designado_Em', 'Texto', 'Registrado_Em', 'Hash_Anterior', 'Hash', 'Hub'],
   // v11 (R5): rascunho de processo com janela que passou das 23:59 do dia em que foi aberto (só de acréscimo)
-  Auditorias_Nao_Finalizadas: ['ID_Rascunho', 'Dia', 'Processo', 'Doca_Cluster', 'Auditor_Email', 'Inicio_Rascunho', 'Registrado_Em', 'Origem', 'Hub']
+  Auditorias_Nao_Finalizadas: ['ID_Rascunho', 'Dia', 'Processo', 'Doca_Cluster', 'Auditor_Email', 'Inicio_Rascunho', 'Registrado_Em', 'Origem', 'Hub'],
+  // v11.5: cadastro global de processos (fora de HUB_ABAS)
+  Cad_Processos: ['Processo', 'Tipo_Alvo', 'Ativo', 'Nome_EN', 'Nome_ES', 'Ordem', 'Criado_Em', 'Criado_Por']
 };
 /** Abas existentes que ganharam colunas ao final na v6.2/v7: o cabeçalho é completado sem tocar nos dados. */
 const COLS_NOVAS = { Cad_Solicitacoes: 1, Cad_Processos_Perguntas: 1, Cad_Usuarios: 1, Cad_Estrutura: 1, Cad_Pessoas: 1, Auditorias_Historico: 1, Auditorias_Rascunho: 1, Auditorias_Colaboradores: 1, Metas: 1, Metas_Ajustes: 1, Auditorias_Nao_Finalizadas: 1 };
@@ -68,21 +73,24 @@ const TEXTO_COLS = {
   Metas_Lider: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
   Feedback_Pendencias: [1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
   Feedback_Registros: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
-  Auditorias_Nao_Finalizadas: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  Auditorias_Nao_Finalizadas: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  Cad_Processos: [1, 2, 3, 4, 5, 6, 7, 8]
 };
 const COLUNAS_NUMERICAS = { Pontuacao_Pct: 1, Valor: 1, Quantidade: 1, Nota_Importantes_Pct: 1 };
 const STATUS_TXT = { vermelho: 'Em Inconformidade', observacao: 'Em Observação', verde: 'Completo e em Conformidade' };
 const CADASTROS = ['Cad_Estrutura', 'Cad_Pessoas', 'Cad_Processos_Perguntas'];
 const PERM_CAD = { Cad_Estrutura: 'cad_estrutura', Cad_Pessoas: 'cad_pessoas', Cad_Processos_Perguntas: 'cad_perguntas' };
-const CACHE_ABAS = ['Cad_Usuarios', 'Cad_Perfis', 'Cad_Estrutura', 'Cad_Pessoas', 'Cad_Processos_Perguntas', 'Configuracoes', 'Cad_Solicitacoes', 'Cad_Hubs', 'Cad_Regras_Lider'];
+const CACHE_ABAS = ['Cad_Usuarios', 'Cad_Perfis', 'Cad_Estrutura', 'Cad_Pessoas', 'Cad_Processos_Perguntas', 'Configuracoes', 'Cad_Solicitacoes', 'Cad_Hubs', 'Cad_Regras_Lider', 'Cad_Processos'];
 const OBRIG = {
   Cad_Estrutura: ['Tipo', 'Identificador', 'Cor_Simbolo'],
   Cad_Pessoas: ['Nome', 'Cargo', 'Turno', 'Status_Ativo'],
-  Cad_Processos_Perguntas: ['Processo', 'ID_Subprocesso', 'Descricao_Item', 'Requisito_Critico']
+  Cad_Processos_Perguntas: ['Processo', 'ID_Subprocesso', 'Descricao_Item', 'Requisito_Critico'],
+  Cad_Processos: ['Processo', 'Ativo']
 };
 const ENUMS = {
   Status_Ativo: ['Sim', 'Não'], Tipo: ['Doca', 'Cluster'], Turno: TURNOS, Turno_Padrao: TURNOS,
-  Cargo: ['Líder', 'Colaborador'], Requisito_Critico: ['Sim', 'Não'], Feedback_Imediato: ['Sim', 'Não'], Processo: PROCESSOS
+  Cargo: ['Líder', 'Colaborador'], Requisito_Critico: ['Sim', 'Não'], Feedback_Imediato: ['Sim', 'Não'],
+  Tipo_Alvo: ['Doca', 'Cluster', ''], Ativo: ['Sim', 'Não']
 };
 const MAXLEN = { Descricao_Item: 300, ID_Subprocesso: 120, Descricao_EN: 300, Descricao_ES: 300, Subprocesso_EN: 120, Subprocesso_ES: 120, Como_Auditar: 1000, Padrao_Correto: 1000, Como_Auditar_EN: 1000, Como_Auditar_ES: 1000, Padrao_Correto_EN: 1000, Padrao_Correto_ES: 1000, Num_Procedimento: 60 };
 
@@ -213,6 +221,7 @@ function semearPerfis_() {
   return s;
 }
 function garantirAba_(n) {
+  if (n === 'Cad_Processos') esquecerProcessos_();
   const ss = SpreadsheetApp.getActive();
   let s = ss.getSheetByName(n);
   if (!s) s = ss.insertSheet(n);
@@ -228,6 +237,7 @@ function garantirAba_(n) {
       for (let i = tem; i < ABAS[n].length; i++) s.getRange(1, i + 1).setValue(ABAS[n][i]).setFontWeight('bold');
     }
   }
+  if (n === 'Cad_Processos') semearProcessos_();
   return s;
 }
 function formatarTexto_(s, nome) {
@@ -473,6 +483,94 @@ function lerAba_(n) {
   }
   return hubFiltra_(n, usa ? copiaLinhas_(dados) : dados);
 }
+/* ---------- processos (v11.5): aba global Cad_Processos, com fallback para a semente ---------- */
+/**
+ * Acrescenta à aba os processos da semente que não existem nela (comparação exata do nome). Nunca altera linha existente.
+ * Devolve quantas linhas acrescentou.
+ */
+function semearProcessos_() {
+  esquecerProcessos_();
+  const tem = {};
+  lerBruto_('Cad_Processos').forEach(function (r) { tem[String(r.Processo).trim()] = 1; });
+  let n = 0;
+  PROCESSOS_SEMENTE.forEach(function (nome, i) {
+    if (tem[nome]) return;
+    anexar_('Cad_Processos', [nome, TIPO_PROC_SEMENTE[nome], 'Sim', '', '', String(i + 1), agora_(), 'migração']);
+    n++;
+  });
+  esquecerProcessos_(); // a aba mudou sem limparCache_
+  return n;
+}
+/** Esquece a lista e o mapa de processos memorizados, a leitura da aba nesta execução e o cache de script dela (a aba mudou, ou vai ser relida dentro do lock). */
+function esquecerProcessos_() {
+  const k = chaveAba_('Cad_Processos');
+  delete ABA_LIDA_['procs:memo']; delete ABA_LIDA_['procs:lista']; delete ABA_LIDA_[k];
+  CacheService.getScriptCache().remove(k);
+}
+/**
+ * Lista de processos em ordem de Ordem (numérica; empate: ordem da planilha). Sem a aba: a semente, todos ativos (a leitura nunca cria a aba).
+ * Aba existente e vazia: zero processos. Devolve cópias novas a cada chamada.
+ */
+function processos_() {
+  if (!ABA_LIDA_['procs:lista']) ABA_LIDA_['procs:lista'] = lerProcessos_();
+  return ABA_LIDA_['procs:lista'].map(function (p) { return Object.assign({}, p); });
+}
+function lerProcessos_() {
+  if (!SpreadsheetApp.getActive().getSheetByName('Cad_Processos')) {
+    return PROCESSOS_SEMENTE.map(function (nome, i) { return { nome: nome, tipo: TIPO_PROC_SEMENTE[nome], ativo: true, en: '', es: '', ordem: i + 1 }; });
+  }
+  const txt = function (v) { return String(v === undefined || v === null ? '' : v).trim(); };
+  return lerAba_('Cad_Processos').map(function (r, i) {
+    const tipo = txt(r.Tipo_Alvo);
+    return { nome: txt(r.Processo), tipo: tipo === 'Doca' || tipo === 'Cluster' ? tipo : '', ativo: txt(r.Ativo) !== 'Não', en: txt(r.Nome_EN), es: txt(r.Nome_ES), ordem: Number(r.Ordem) || 9999, pos: i };
+  }).filter(function (p) { return p.nome !== ''; }).sort(function (a, b) { return a.ordem - b.ordem || a.pos - b.pos; }).map(function (p) {
+    return { nome: p.nome, tipo: p.tipo, ativo: p.ativo, en: p.en, es: p.es, ordem: p.ordem };
+  });
+}
+/** Mapa nome -> processo, memorizado na execução (zerado por limparCache_ e a cada chamada do navegador). Devolve cópia rasa do mapa e dos itens. */
+function procsMapa_() {
+  if (!ABA_LIDA_['procs:memo']) {
+    const m = {};
+    processos_().forEach(function (p) { m[p.nome] = p; });
+    ABA_LIDA_['procs:memo'] = m;
+  }
+  const memo = ABA_LIDA_['procs:memo'], c = {};
+  Object.keys(memo).forEach(function (k) { c[k] = Object.assign({}, memo[k]); });
+  return c;
+}
+function procsTodos_() { return processos_().map(function (p) { return p.nome; }); }
+function procsAtivos_() { return processos_().filter(function (p) { return p.ativo; }).map(function (p) { return p.nome; }); }
+/** Memo interno, sem cópia: só para leitura de valores primitivos (tipoProc_, procExiste_), que rodam em laços quentes. */
+function procMemo_() { if (!ABA_LIDA_['procs:memo']) procsMapa_(); return ABA_LIDA_['procs:memo']; }
+/** 'Doca', 'Cluster' ou '' (também para nome desconhecido ou valor que não seja texto). */
+function tipoProc_(p) { if (typeof p !== 'string') return ''; const m = procMemo_(); return Object.prototype.hasOwnProperty.call(m, p) ? m[p].tipo : ''; }
+function procExiste_(p) { return typeof p === 'string' && Object.prototype.hasOwnProperty.call(procMemo_(), p); }
+function procAtivo_(p) { return procExiste_(p) && procMemo_()[p].ativo; }
+const MSG_PROC_INATIVO = 'Este processo está inativo ou ainda não tem perguntas. Atualize a tela.';
+/** Quantas perguntas cada processo tem no catálogo (global, sem filtro de Hub). */
+function contarPerguntas_() {
+  if (ABA_LIDA_.pergCont) return ABA_LIDA_.pergCont;
+  const c = CacheService.getScriptCache(), k = 'pergCont:' + hv_(), g = c.get(k);
+  let o = null;
+  if (g) { try { o = JSON.parse(g); } catch (e) { o = null; } }
+  if (!o) {
+    o = {};
+    lerAba_('Cad_Processos_Perguntas').forEach(function (r) { const p = String(r.Processo === undefined || r.Processo === null ? '' : r.Processo).trim(); if (p) o[p] = (o[p] || 0) + 1; });
+    try { c.put(k, JSON.stringify(o), CACHE_SEG); } catch (e) { /* sem cache */ }
+  }
+  ABA_LIDA_.pergCont = o;
+  return o;
+}
+/** Ativo e com ao menos uma pergunta: só esse processo entra no formulário, na Matriz e nas auditorias novas. */
+function procAuditavel_(p) { return procAtivo_(p) && (contarPerguntas_()[p] || 0) > 0; }
+/** Parte do bootstrap sobre processos: permitidos (todos, para consulta), detalhes e os que o formulário pode usar. */
+function procsBoot_(a) {
+  const cont = contarPerguntas_(), mapa = procMemo_();
+  const lista = procsTodos_().filter(function (p) { return procPermitido_(a, p); });
+  const info = lista.map(function (n) { const p = mapa[n]; return { nome: n, tipo: p.tipo, ativo: p.ativo, en: p.en, es: p.es, perguntas: cont[n] || 0 }; });
+  return { processos: lista, tipos: tiposProc_(), procsInfo: info, procsForm: info.filter(function (x) { return x.ativo && x.perguntas > 0; }).map(function (x) { return x.nome; }) };
+}
+function tiposProc_() { const o = {}; processos_().forEach(function (p) { o[p.nome] = p.tipo; }); return o; }
 function limparCache_() {
   const c = CacheService.getScriptCache();
   const v = hv_(); // uma leitura da versão para todas as chaves
@@ -509,11 +607,11 @@ function comCache_(a, chaveObj, fn) {
 const NUM_KEYS = { DIAS_VIDA_UTIL_AUDITORIA: 1, NOTA_CORTE_PCT: 1, NOTA_MEDIA_PCT: 1, POUCAS_AUDITORIAS: 1, FEEDBACK_MIN_AUDITORIAS: 1 };
 function config_() {
   const lido = {}, c = { DIAS_VIDA_UTIL_AUDITORIA: 7, NOTA_CORTE_PCT: 70, NOTA_MEDIA_PCT: 90, POUCAS_AUDITORIAS: 3, FEEDBACK_MIN_AUDITORIAS: 3, MULTI: {} };
-  PROCESSOS.forEach(function (p) { c.MULTI[p] = p === 'Expedição'; });
+  procsTodos_().forEach(function (p) { c.MULTI[p] = p === 'Expedição'; });
   lerAba_('Configuracoes').forEach(function (r) {
     const k = String(r.Parametro || '').trim();
     if (NUM_KEYS[k]) { const n = Number(r.Valor); if (!isNaN(n) && String(r.Valor).trim() !== '') lido[k] = n; }
-    else if (k.indexOf('MULTI_COLAB_') === 0) { const p = k.slice(12); if (PROCESSOS.indexOf(p) > -1) c.MULTI[p] = String(r.Valor).trim() === 'Sim'; }
+    else if (k.indexOf('MULTI_COLAB_') === 0) { const p = k.slice(12); if (procExiste_(p)) c.MULTI[p] = String(r.Valor).trim() === 'Sim'; }
   });
   Object.keys(lido).forEach(function (k) { c[k] = lido[k]; });
   // planilha das versões anteriores: o antigo "corte" (que valia como conforme) passa a ser a nota média
@@ -521,7 +619,7 @@ function config_() {
   return c;
 }
 /** Chave do rascunho: doca/cluster, ou o colaborador na Indução (cada colaborador tem o seu rascunho). */
-function chaveRascunho_(processo, doca, colab) { return TIPO_PROC[processo] ? doca : colab; }
+function chaveRascunho_(processo, doca, colab) { return tipoProc_(processo) ? doca : colab; }
 function liderDoRascunho_(r) { try { return JSON.parse(r.Json_Respostas_Parciais).lider || ''; } catch (e) { return ''; } }
 /** Valida o período (AAAA-MM-DD) e devolve as datas inicial e final. */
 function periodo_(de, ate) {
@@ -547,7 +645,7 @@ function escopo_(o) {
     const l = (Array.isArray(v) ? v : []).map(String), ok = l.filter(function (x) { return validos.indexOf(x) > -1; });
     return ok.length || !l.length ? ok : ['__nenhum__']; // lista preenchida só com valores inválidos nunca vira "todos"
   };
-  return { modo: MODOS.indexOf(o.modo) > -1 ? o.modo : 'proprias', processos: arr(o.processos, PROCESSOS), turnos: arr(o.turnos, TURNOS) };
+  return { modo: MODOS.indexOf(o.modo) > -1 ? o.modo : 'proprias', processos: arr(o.processos, procsTodos_()), turnos: arr(o.turnos, TURNOS) };
 }
 function normalizarPerfil_(p) {
   const perms = PERM_IDS.filter(function (x) { return (p.perms || []).indexOf(x) > -1; });
@@ -700,17 +798,18 @@ function bootstrapCore_(forcar) {
     return { user: bl, appUrl: urlApp_() };
   }
   const temRel = ['geral', 'auditorias', 'auditores', 'proc', 'doca', 'colab', 'tend', 'export'].some(function (t) { return a.telas.indexOf(t) > -1; });
-  const procs = PROCESSOS.filter(function (p) { return procPermitido_(a, p); });
   const aviso = avisoResumo_(a);
   if (!aviso.aceito) return { user: resumoUsuario_(a), aviso: aviso, appUrl: urlApp_(), bloqueado: true };
+  const boot = procsBoot_(a);
   const r = {
-    aviso: aviso, appUrl: urlApp_(), user: resumoUsuario_(a), config: config_(), processos: procs, tipos: TIPO_PROC, visual: { cores: CORES, simbolos: SIMBOLOS }, turnos: TURNOS,
+    aviso: aviso, appUrl: urlApp_(), user: resumoUsuario_(a), config: config_(), visual: { cores: CORES, simbolos: SIMBOLOS }, turnos: TURNOS,
     pendentes: tem_(a, 'autorizar') ? pendentes_().length : 0,
     metasNovas: a.telas.indexOf('minhas') > -1 ? contarMetasNovas_(a) : 0,
     fb: resumoFbSeguro_(a),
-    janelas: janelasDoUsuario_(procs), tz: Session.getScriptTimeZone(),
+    janelas: janelasDoUsuario_(boot.processos), tz: Session.getScriptTimeZone(),
     db: { Cad_Estrutura: lerAba_('Cad_Estrutura'), Cad_Pessoas: pessoasDoFormulario_(a), Cad_Processos_Perguntas: perguntasVisiveis_(a, lerAba_('Cad_Processos_Perguntas')) }
   };
+  Object.assign(r, boot);
   if (a.telas.indexOf('auditores') > -1 || temRel) {
     const pf = perfis_();
     r.auditores = usuariosVisiveis_(a, lerAba_('Cad_Usuarios')).filter(function (u) { return pf[u.Perfil] && pf[u.Perfil].perms.indexOf('auditar') > -1; })

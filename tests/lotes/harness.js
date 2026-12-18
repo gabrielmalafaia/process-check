@@ -111,6 +111,9 @@ function criarAmbiente(opcoes = {}) {
   // cria todas as abas do esquema com o cabeçalho de ABAS
   const cab = run('ABAS');
   Object.keys(cab).forEach((n) => { abas[n] = planilhaFalsa(n, [cab[n].slice()]); });
+  // Cad_Processos nasce semeada (como garantirAba_ faz): a aba vazia significaria zero processos
+  const sem = run('PROCESSOS_SEMENTE'), tp = run('TIPO_PROC_SEMENTE');
+  sem.forEach((p, i) => abas.Cad_Processos.linhas.push([p, tp[p], 'Sim', '', '', String(i + 1), '', 'migração']));
   return {
     ctx, run, abas, cache, props, sessao, enviados, eventos, gatilhos,
     linhas: (n, ls) => { ls.forEach((l) => abas[n].linhas.push(l)); },

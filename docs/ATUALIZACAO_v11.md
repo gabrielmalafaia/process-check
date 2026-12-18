@@ -597,3 +597,61 @@ A completar no Portão 2.
 - Onde preencher: Cadastros, aba Perguntas, Nova pergunta ou Editar (permissão `cad_perguntas`). O cabeçalho das planilhas antigas é completado sozinho ao salvar ou ao rodar `migrarV6`, sem tocar nos dados e sem efeito se repetido.
 - Textos de ajuda vindos dos dados não passam pelo tradutor automático da tela (`data-nt`).
 - Testes: `tests/server20.test.js` e `tests/client21.test.js`; `server4` ajustado para o cabeçalho de 16 colunas e o golden `baseline.json` ganhou só as 7 chaves novas.
+
+## v11.5: cadastro de processos
+
+- A lista de processos deixa de ser fixa no código (`PROCESSOS` e `TIPO_PROC`) e passa a vir da aba nova `Cad_Processos`. Cadastros ganha a aba **Processos** (antes de Perguntas), onde o Admin cria, edita, inativa, reativa e reordena os processos.
+- Colunas de `Cad_Processos` (todas texto, nesta ordem): `Processo`, `Tipo_Alvo`, `Ativo`, `Nome_EN`, `Nome_ES`, `Ordem`, `Criado_Em`, `Criado_Por`. `Tipo_Alvo` é `Doca`, `Cluster` ou vazio (vazio = "Colaborador e líder"); `Ativo` é `Sim` ou `Não`.
+- A aba é global: vale para todos os Hubs e não está em `HUB_ABAS`. Quem altera é o Admin global (com Hubs ligados, o Admin de Hub `*`), com a permissão `cad_perguntas`. Não há permissão nova.
+- Regras do nome: obrigatório, até 40 caracteres, espaços colapsados, sem `|` e `@`, sem começar por `=`, `+`, `-` ou `@`, único sem caixa e sem acento ("Inducao" colide com "Indução"). O nome não pode ser alterado depois de criado. `Nome_EN` e `Nome_ES` são opcionais (até 40 caracteres); vazios, a tela mostra o nome em português.
+- Regras do tipo: obrigatório (a tela começa em "Escolha..."). Só muda enquanto não houver auditoria, rascunho ou auditoria não finalizada do processo em nenhum Hub; depois disso o campo fica travado, com o motivo escrito na tela.
+- Processo ativo sem perguntas fica fora do formulário e da Matriz. A lista mostra "sem perguntas, ainda não aparece no formulário". Não há exclusão de processo e não se inativa o último processo ativo. Limite de 30 processos ativos (`PROC_MAX_ATIVOS`).
+- Inativar encerra ou ajusta, na mesma operação, as metas (`Metas`) e programações (`Metas_Lider`) ativas que usam o processo:
+  - só o processo na lista: a meta é cancelada (`Ativa = Não`) e a programação passa a `Cancelada`, com o e-mail do Admin e a data;
+  - com outros processos: a meta ou a programação só perde o processo, mantendo ordem e separador; a lista nunca fica vazia.
+  - Meta de rotina sem `Fim` conta como ativa.
+- Exceções por pessoa (`Metas_Ajustes`, Tipo Pessoa), decisão do usuário em 2026-12-18 ("Mesma regra"): toda exceção que cita o processo, de meta ativa que a cascata não cancela (inclusive meta intocada, de lista vazia ou sem o processo), perde o processo; se o resto fica vazio, a exceção é apagada. Ficam intocadas: lista da exceção vazia (segue a meta), exceção vencida (`Ate` anterior a hoje), exceção de meta cancelada pelo plano, inativa, vencida ou inexistente, e Dispensa. As exceções aparecem na confirmação (tipo "Exceção", nas seções "Serão canceladas" e "Só perdem o processo", somadas nos totais) e vão para o log ("Exceção apagada por inativação de processo", "Processo retirado da exceção").
+- A tela de confirmação mostra, antes de inativar, os rascunhos abertos e, por Hub, as metas e programações que serão canceladas e as que só perdem o processo (com a lista antes e depois).
+- Log em `Log_Atividade`, alvo `Cad_Processos`: "Processo criado", "Processo alterado", "Processo inativado", "Processo reativado", "Processo movido". Cada efeito da cascata tem a sua linha, no Hub da meta ou programação: "Meta cancelada por inativação de processo", "Programação cancelada por inativação de processo", "Processo retirado da meta", "Processo retirado da programação" (mais as de exceção).
+- Reversão em caso de falha: a cascata roda sob `gravarComDesfazer_`. Se qualquer gravação ou log falhar, tudo o que já foi gravado volta ao estado anterior e a tela avisa que nada mudou.
+- Reativar só volta o processo à lista: metas e programações canceladas continuam canceladas e as listas alteradas não recebem o processo de volta.
+- Relatórios: o histórico de processo inativo continua. Período com auditorias de um processo inativo continua mostrando esses dados, e o filtro de processo marca "Compra (inativo)". Os pendentes da Visão Geral contam só processos ativos (e com perguntas). Perfil com escopo restrito a um processo inativo continua vendo o histórico do período; o formulário dele fica sem processos ("Seu perfil não tem processos liberados para auditoria.").
+- Listas por finalidade: criar ou auditar usam só ativos (`procsAtivos_`); validação de dado gravado e relatórios usam todos (`procsTodos_`); Matriz e formulário usam os ativos permitidos e com perguntas (`procsForm` no bootstrap); `procsInfo` leva nome, tipo, situação e rótulos EN/ES ao cliente. Quem estava com a Matriz num processo inativado e clica Atualizar passa ao primeiro processo do formulário, sem erro.
+- Migração `migrarV12` (`src/MigracaoV12.gs`): rodar uma vez, pelo editor do Apps Script, como dono. Cria a aba e semeia os 6 processos atuais (Recebimento = Doca, Indução = vazio, Separação = Cluster, Sorting = Cluster, Compra = Cluster, Expedição = Doca; ordem 1 a 6; `Criado_Por = migração`). Devolve `ok: true`, `criada`, `inseridos` e `ms` (duração em milissegundos). `inseridos` é 6 na primeira vez e 0 só se a aba já tiver os 6 processos da semente; numa aba existente a que faltem processos da semente (por exemplo, criada à mão e incompleta), devolve a quantidade que faltava. É idempotente: nunca altera linha existente, só devolve à aba processos da semente que não estejam nela.
+- Se `migrarV12` não for rodada: aba inexistente equivale à semente com os 6 ativos (o sistema funciona como antes, mas não dá para cadastrar). `setupPlanilha`, `migrarV6` e `migrarV8` criam a aba já semeada. Aba existente e vazia significa zero processos; não a esvazie à mão.
+- Testes: `tests/server21.test.js` a `tests/server26.test.js` (leitura, tipos, relatórios, cadastro, plano da cascata e aplicação com compensação) e `tests/client22.test.js` (aba Processos, rótulos, confirmações). Ajustados pelas regras novas: `lote4`, `server2`, `server6`, `server7` e `server9` (lista do INVENTARIO e contagens); `lote5`, `client` e o `harness` dos lotes (DOM falso e fiação); `tests/run-all.sh` (inclui os testes novos). Os golden `baseline.json` e `esquema.json` ganharam só as chaves novas.
+- Golden: `tests/golden/esquema.json` ganha só a aba `Cad_Processos`; `tests/golden/baseline.json` ganha só as chaves `procsInfo` e `procsForm` do bootstrap dos 4 perfis. `menu.json` e `acessos.json` não mudam.
+
+### Passo a passo: inativar Compra e Separação
+
+1. Publicar a versão nova (implantação nova do Apps Script).
+2. No editor do Apps Script, como dono, rodar `migrarV12` uma vez. O resultado deve trazer `ok: true` e `inseridos: 6` (ou `0`, se a aba já existir com os 6 processos da semente). Rodar de novo não muda nada.
+3. Abrir o sistema como Admin global (com Hubs ligados, o Admin de Hub `*`).
+4. Ir em Cadastros, aba Processos.
+5. Na linha de Compra, clicar **Inativar**. Na confirmação, conferir quantos rascunhos abertos existem e, por Hub, as metas e programações que serão canceladas e as que só perdem o processo (com a lista antes e depois). Clicar **Inativar**.
+6. Repetir para Separação.
+7. Conferir:
+   - Compra e Separação aparecem como "Inativo" na lista;
+   - não aparecem no Formulário, na Matriz, em Nova meta nem na Programação;
+   - os relatórios de períodos com auditorias delas continuam mostrando os dados, e o filtro de processo mostra "Compra (inativo)" e "Separação (inativo)";
+   - o Log de atividade traz "Processo inativado" e as entradas de cada meta ou programação cancelada ou alterada, no Hub de cada uma.
+8. Para voltar atrás: **Reativar** na mesma tela. Metas e programações canceladas continuam canceladas e as listas alteradas não recebem o processo de volta; recrie as metas se precisar.
+
+## v11.6: uso no celular
+
+- Problema: ao tocar em **Ajuda** (e em outros diálogos) no celular, a tela não rolava e travava: a camada inteira rolava, o X de fechar saía da tela e o fundo continuava se mexendo por baixo.
+- Correção: os diálogos (`#modal`, avisos de tela, drawer de Cadastros e `#dlgProc`) passam a rolar por dentro, com altura máxima da tela (`dvh`) e `overscroll-behavior: contain`. O cabeçalho do diálogo fica fixo e o X tem 44 px, sempre visível. O fundo trava enquanto houver diálogo aberto: `dlgAtualizarFundo` (`client/parts/p1.js`) liga a classe `dlg-aberto` no `<html>` quando algum diálogo da pilha está visível, e a desliga ao fechar ou ao sair da tela do diálogo.
+- Campos com 16 px no celular (entradas, selects, áreas de texto, busca e Ctrl+K), para o iOS não aplicar zoom ao focar.
+- Alvos de toque de 44 px em botões, chips, abas, botões segmentados, itens do menu e campos; caixas de marcar e opções com 20 px (a linha do rótulo já tem 44 px).
+- Menu lateral aberto ganha camada escura por trás e fecha ao tocar fora (`client/parts/p5.js`); tocar dentro não fecha.
+- Cabeçalho deixa de ser fixo no celular (`position: static`): a busca e o Atualizar não acompanham a rolagem, em troca de mais espaço no formulário.
+- A barra de ações do formulário (`.bar`) fica compacta: três botões lado a lado, o seletor e a paginação em linhas próprias. Fluxo e regras iguais.
+- `html { scrollbar-gutter: stable }` evita o salto de layout quando a barra de rolagem some com o diálogo aberto. Também: `100dvh` no `#app`, no menu e na tela de espera, `env(safe-area-inset-bottom)` no rodapé do drawer, aviso (toast) em largura total e sem realce de linha por hover em telas de toque.
+- A regra `dlg-aberto` vale também no desktop; o `#modal` continua rolando por dentro, como antes.
+- Revisão final: `getRascunhoLider(lider, processo)` agora recebe o processo (o cliente passa o do card; sem o argumento, usa Indução por compatibilidade) e só aceita processo de tipo "Colaborador e líder"; `salvarRascunho` e `salvarAuditoria` relêem a lista de processos e a contagem de perguntas já dentro da trava; o aviso (`#toast`, inclusive "Sistema ocupado" e "nada foi alterado") fica acima dos diálogos (`z-index` 10000, sem capturar cliques); "Editar" de processo da semente antes de `migrarV12` cria e semeia a aba dentro da trava e edita a linha pelo nome (recusado se outro Admin já a alterou).
+- Testes: `tests/client23.test.js` (11 testes: classe `dlg-aberto` em modal, Ajuda e drawer, sair e voltar de Cadastros com o drawer aberto, menu que fecha ao tocar fora, `scrollbar-gutter`); `tests/lotes/lote5.test.js` ganhou `documentElement.classList.toggle` no DOM falso, sem mudar asserção.
+- Limites conhecidos:
+  - testado só em Chromium (emulação de 375 x 667, inclusive dentro de iframe); falta validar em iPhone real, no iframe do Apps Script, com Safari;
+  - os cabeçalhos ordenáveis de tabela (`th[data-s]`) ficam com 43 px, abaixo dos 44 px;
+  - ficaram de fora: esconder Imprimir e Atualizado no celular e reorganizar os filtros dos relatórios (mudam o que aparece na tela), `viewport-fit=cover` em `Code.gs` (mexe no servidor; sem ele `env(safe-area-inset-*)` vale 0, inofensivo), pista de rolagem nas tabelas, `min-width` a 320 px (sem estouro medido em 375 px);
+  - a Ajuda na Matriz não existe no código atual, então não foi tratada.

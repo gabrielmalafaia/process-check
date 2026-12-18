@@ -40,7 +40,7 @@ function janelasCrus_(hub) {
     const k = String(r.Parametro || '').trim(), i = k.indexOf('@'), base = i < 0 ? k : k.slice(0, i);
     if (base.indexOf(JANELA_PREF) !== 0) return;
     const proc = base.slice(JANELA_PREF.length);
-    if (PROCESSOS.indexOf(proc) < 0) return;
+    if (!procExiste_(proc)) return;
     const v = String(r.Valor == null ? '' : r.Valor).trim();
     if (i < 0) { if (!(proc in g)) g[proc] = v; } else if (hub && k.slice(i + 1) === hub && !(proc in h)) h[proc] = v;
   });
@@ -49,7 +49,7 @@ function janelasCrus_(hub) {
 /** Texto efetivo de cada processo: exceção válida do Hub (LIVRE = '') > global válido > '' (sem janela). */
 function janelasEfetivas_(cr) {
   const out = {};
-  PROCESSOS.forEach(function (p) {
+  procsTodos_().forEach(function (p) {
     const h = cr.h[p];
     if (h !== undefined && h.toUpperCase() === JANELA_LIVRE) out[p] = '';
     else if (h !== undefined && lerJanela_(h)) out[p] = h;
@@ -88,7 +88,7 @@ function salvarJanelas(p) {
   if (escopo === 'global' && !pode.global) throw new Error('O padrão global só pode ser alterado pelo Admin global.');
   if (escopo === 'hub' && !pode.hub) throw new Error('Seu perfil não pode alterar as janelas de horário do Hub.');
   const hub = escopo === 'hub' ? a.hub : '', erros = {}, grava = [];
-  PROCESSOS.forEach(function (proc) {
+  procsTodos_().forEach(function (proc) {
     if (!(proc in p.valores)) return;
     const v = p.valores[proc], chave = JANELA_PREF + proc + (hub ? '@' + hub : '');
     if (typeof v !== 'string') { erros[proc] = MSG_JANELA_FORMATO; return; }

@@ -122,7 +122,7 @@ function itensCmd() {
     });
   });
   if (pode('auditar')) L.unshift({ t: 'Nova auditoria', s: 'Ação', ic: 'plus', go: function () { novoForm(); nav('form'); } });
-  if (tela('matriz')) S.procs.forEach(function (p) { L.push({ t: 'Matriz: ' + p, s: 'Processo', ic: 'layout-grid', go: function () { S.mp = p; S.mFiltro = ''; nav('matriz'); } }); });
+  if (tela('matriz')) S.procsForm.forEach(function (p) { L.push({ t: 'Matriz: ' + nomeProc(p), s: 'Processo', ic: 'layout-grid', go: function () { S.mp = p; S.mFiltro = ''; nav('matriz'); } }); });
   L.push({ t: 'Atualizar dados', s: 'Ação', ic: 'refresh', go: atualizar });
   IDIOMAS.forEach(function (l) { L.push({ t: 'Idioma: ' + l[1], s: 'Preferências', ic: 'globe', go: function () { trocarIdioma(l[0]); } }); });
   [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro'], ['orange', 'Laranja']].forEach(function (x) { L.push({ t: 'Tema: ' + x[1], s: 'Preferências', ic: 'sun', go: function () { aplicarTema(x[0], true); } }); });
@@ -320,6 +320,7 @@ function iniciarApp(b) {
   });
   document.addEventListener('click', function (e) { const a = e.target.closest && e.target.closest('[data-vai]'); if (a) { e.preventDefault(); nav(a.dataset.vai); } });
   $('#burger').onclick = function () { $('#side').classList.toggle('open'); };
+  document.addEventListener('click', function (e) { const sd = $('#side'); if (sd && sd.classList.contains('open') && !e.target.closest('#side,#burger')) sd.classList.remove('open'); }); // toque fora fecha o menu (celular)
   $('#refresh').onclick = atualizar;
   marcar();
   $('#brand').onclick = function () { document.body.classList.toggle('col'); };

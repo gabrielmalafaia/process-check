@@ -471,7 +471,7 @@ T('desempenho: 36 mil linhas — relatório de 7 dias lê só uma fração das c
   ok(lidas < total * 0.35, 'células lidas: ' + lidas + ' de ' + total + ' (sem a leitura da planilha inteira)');
   global.__cells = 0; t0 = Date.now(); B.call('relatorio', 'geral', { de: B.dia(-6), ate: B.hojeStr }, {}); eq(global.__cells, 0, 'segunda chamada vem do cache');
   global.__cells = 0; const a = B.call('relatorio', 'auditorias', { de: B.dia(-364), ate: B.hojeStr }, {}); ok(a.total > 30000, 'ano inteiro: ' + a.total); ok(a.linhas.length === 50);
-  global.__cells = 0; B.call('getMatriz', 'Recebimento'); const mx = global.__cells; ok(mx < N * 8 + 100, 'matriz lê 8 colunas uma vez: ' + mx);
+  global.__cells = 0; B.call('getMatriz', 'Recebimento'); const mx = global.__cells; const catal = B.sheets.Cad_Processos_Perguntas.d.length * B.sheets.Cad_Processos_Perguntas.d[0].length; ok(mx < N * 8 + 100 + catal, 'matriz lê 8 colunas uma vez (mais o catálogo de perguntas, v11.5): ' + mx);
   global.__cells = 0; B.call('getMatriz', 'Expedição'); eq(global.__cells < 2000, true, 'matriz seguinte usa cache da última auditoria: ' + global.__cells);
   const e = B.call('relatorio', 'export', { de: B.dia(-364), ate: B.hojeStr }, { offset: 0 }); eq(e.linhas.length, 5000); eq(e.fim, false);
   console.log('   (36k linhas: geral 7d lidas=' + lidas + ' células, matriz=' + mx + ')');

@@ -113,7 +113,7 @@ function secaoAuditores_(a, m, idioma, rows, cfg, f) {
     return celulaD_(hora(c.ini)) + celulaD_(hora(c.fim)) + celulaD_(c.duracaoSeg === null ? '-' : escD_(duracaoTxt_(c.duracaoSeg)));
   };
   const linha = function (r) {
-    const un = TIPO_PROC[r.proc] ? escD_(r.doca || '-') : (r.lider ? fmtD_(m.unTime, r.lider) : '-');
+    const un = tipoProc_(r.proc) ? escD_(r.doca || '-') : (r.lider ? fmtD_(m.unTime, r.lider) : '-');
     const ncs = r.ncs.filter(function (x, i, arr) { return arr.indexOf(x) === i; }).map(function (id) { return nomeItem(r.proc, id); }).join('; ');
     return '<tr>' + celulaD_(escD_(r.ts.slice(0, 16)), '', '', true) + celulaD_(escD_(r.proc)) + celulaD_(un)
       + (nomes ? celulaD_(escD_(r.colab || '-')) : '')

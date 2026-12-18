@@ -1,7 +1,7 @@
 const { T, eq, ok, fim } = require('./lib.js');
 const { novo } = require('./seed.js');
 const A = novo();
-const PROC = A.run('PROCESSOS'), TIPO = A.run('TIPO_PROC');
+const PROC = A.run('PROCESSOS_SEMENTE'), TIPO = A.run('TIPO_PROC_SEMENTE');
 A.as('owner@x.com');
 A.call('salvarPerfil', { nome: 'LiderAud', desc: 't', perms: ['auditar', 'ver_nomes', 'exportar'], telas: ['matriz', 'form', 'auditorias', 'colab', 'geral', 'proc', 'doca', 'tend', 'export'], escopo: { modo: 'time', processos: [], turnos: [] } }, true);
 A.ctx.anexar_('Cad_Usuarios', ['carlos@x.com', 'Carlos Lider', 'LiderAud', 'Sim']);

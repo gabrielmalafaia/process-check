@@ -25,7 +25,7 @@ T('manutenção (setup/migrar/diagnóstico) é negada a quem não é Admin, com 
 });
 T('Auditor não chama funções de gestão (perfis, usuários, cadastros, configurações, metas, e-mail)', () => {
   A.as('aud1@x.com');
-  ['salvarPerfil', 'excluirPerfil', 'salvarUsuario', 'excluirUsuario', 'listarAcessos', 'salvarConfigs', 'salvarCadastro', 'excluirCadastro', 'salvarMeta', 'listarSolicitacoes', 'recusarSolicitacao', 'enviarRelatorioAgora', 'salvarEmailRel', 'alternarAgendamentoRel', 'reinstalarGatilhos', 'migrarV11', 'retomarRelatoriosAgendados', 'relatorio'].forEach(f => eq(tenta(f) !== 'RETORNOU', true, f));
+  ['salvarPerfil', 'excluirPerfil', 'salvarUsuario', 'excluirUsuario', 'listarAcessos', 'salvarConfigs', 'salvarCadastro', 'excluirCadastro', 'listarProcessos', 'salvarProcesso', 'definirProcessoAtivo', 'moverProcesso', 'salvarMeta', 'listarSolicitacoes', 'recusarSolicitacao', 'enviarRelatorioAgora', 'salvarEmailRel', 'alternarAgendamentoRel', 'reinstalarGatilhos', 'migrarV11', 'migrarV12', 'retomarRelatoriosAgendados', 'relatorio'].forEach(f => eq(tenta(f) !== 'RETORNOU', true, f));
 });
 T('escalada: Analista não consegue criar perfil mais forte nem se promover a Admin', () => {
   A.as('ana@x.com');

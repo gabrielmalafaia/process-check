@@ -105,7 +105,9 @@ function salvarMeta(obj) {
   if (!semFim && !dataYmdOk_(o.fim)) erros.fim = 'Informe a data final.';
   if (!semFim && !erros.ini && !erros.fim && String(o.ini) > String(o.fim)) erros.fim = 'A data final deve ser igual ou posterior à inicial.';
   const procs = (Array.isArray(o.processos) ? o.processos : []).map(String);
-  if (procs.some(function (p) { return PROCESSOS.indexOf(p) < 0; })) erros.processos = 'Processo inválido.';
+  const inativos = procs.filter(function (p) { return procExiste_(p) && !procAtivo_(p); });
+  if (procs.some(function (p) { return !procExiste_(p); })) erros.processos = 'Processo inválido.';
+  else if (inativos.length) erros.processos = 'Processo inativo: ' + inativos.join(', ') + '.';
   else if ((modo === 'Rodizio' || modo === 'Todos') && !procs.length) erros.processos = 'Escolha ao menos um processo para este modo.';
   const desc = String(o.desc || '').trim();
   if (desc.length > 200) erros.desc = 'Máximo de 200 caracteres.';
@@ -327,7 +329,7 @@ function alvoRotina_(m, aj, u, auds, hoje, ocultaDispensa) {
 /** Aviso do formulário: o processo já coberto no ciclo do Rodízio (a auditoria grava, mas não conta) ou o que falta hoje no Todos no dia. Só dados de quem chama. */
 function avisoRotina(processo) {
   const a = exigirPerm_('auditar');
-  if (typeof processo !== 'string' || PROCESSOS.indexOf(processo) < 0) return { avisos: [] };
+  if (typeof processo !== 'string' || !procAtivo_(processo)) return { avisos: [] };
   // a chave tem a versão dos dados (toda gravação troca), então o aviso não fica velho depois de uma auditoria nova
   const c = CacheService.getScriptCache(), k = 'ar:' + hv_() + ':' + (a.hub || '') + ':' + a.email + ':' + semAcento_(processo);
   let v = null;
@@ -417,7 +419,8 @@ function validarAjuste_(o, metas, users, pf) {
     if (ate && !dataYmdOk_(ate)) erros.ate = 'Data final inválida.';
     if (o.processos !== undefined && o.processos !== null && !Array.isArray(o.processos)) erros.processos = 'Processo inválido.';
     procs = (Array.isArray(o.processos) ? o.processos : []).map(String).filter(function (p, i, l) { return l.indexOf(p) === i; });
-    if (procs.some(function (p) { return PROCESSOS.indexOf(p) < 0; })) erros.processos = 'Processo inválido.';
+    if (procs.some(function (p) { return !procExiste_(p); })) erros.processos = 'Processo inválido.';
+    else if (procs.some(function (p) { return !procAtivo_(p); })) erros.processos = 'Processo inativo: ' + procs.filter(function (p) { return !procAtivo_(p); }).join(', ') + '.';
     modo = txtAj_(o.modo);
     if (modo && ROTINA_MODOS.indexOf(modo) < 0) erros.modo = 'Modo inválido.';
     else if (modo === 'Todos' && meta && meta.freq === 'Semanal') erros.modo = '"Todos no dia" só vale para a meta diária.';

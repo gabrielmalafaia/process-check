@@ -12,7 +12,7 @@ function regraDeLinha_(r) {
   const pr = simNao_(r.Proprio_Time), ou = simNao_(r.Outros_Times), vp = simNao_(r.Ver_Proprio), vo = String(r.Ver_Outros == null ? '' : r.Ver_Outros).trim();
   const times = listaRegra_(r.Times), turnos = listaRegra_(r.Turnos), cores = listaRegra_(r.Cores), procs = listaRegra_(r.Processos);
   const ok = pr !== null && ou !== null && vp !== null && VER_OUTROS.indexOf(vo) > -1
-    && turnos.every(function (x) { return TURNOS.indexOf(x) > -1; }) && procs.every(function (x) { return PROCESSOS.indexOf(x) > -1; }) && cores.every(function (x) { return canonCS_(x) === x; });
+    && turnos.every(function (x) { return TURNOS.indexOf(x) > -1; }) && procs.every(function (x) { return procExiste_(x); }) && cores.every(function (x) { return canonCS_(x) === x; });
   return { existe: true, ok: ok, proprio: pr, outros: ou, times: times, turnos: turnos, cores: cores, processos: procs, verProprio: vp, verOutros: vo };
 }
 /** Regra do líder. direto=true lê a planilha sem cache (usar no portão de gravação). */
@@ -109,7 +109,7 @@ function listarRegrasLider() {
       return { email: emailDe_(u.Email_Google), nome: String(u.Nome), perfil: String(u.Perfil), regra: regraOut_(r) };
     }),
     times: lerAba_('Cad_Pessoas').filter(function (p) { return p.Cargo === 'Líder' && ativo_(p); }).map(function (p) { return String(p.Nome); }),
-    turnos: TURNOS, processos: PROCESSOS, cores: Object.keys(cores).sort(), padrao: regraOut_(regraPadrao_())
+    turnos: TURNOS, processos: procsTodos_(), cores: Object.keys(cores).sort(), padrao: regraOut_(regraPadrao_())
   };
 }
 function listaTexto_(v, validos, max) {
@@ -130,8 +130,9 @@ function salvarRegraLider(obj) {
   if (email === a.email) return { ok: false, msg: 'Ninguém edita a própria regra. Peça a outra pessoa com esta permissão.' };
   const cores = {}; lerAba_('Cad_Estrutura').forEach(function (e) { const c = canonCS_(e.Cor_Simbolo); if (c) cores[c] = 1; });
   const lids = lerAba_('Cad_Pessoas').filter(function (p) { return p.Cargo === 'Líder' && ativo_(p); }).map(function (p) { return String(p.Nome); });
+  const todosProcs = procsTodos_();
   const o = { proprio: obj.proprio === true, outros: obj.outros === true, verProprio: obj.verProprio === true, verOutros: String(obj.verOutros || ''),
-    times: listaTexto_(obj.times, lids, 100), turnos: listaTexto_(obj.turnos, TURNOS, TURNOS.length), cores: listaTexto_(obj.cores, Object.keys(cores), 200), processos: listaTexto_(obj.processos, PROCESSOS, PROCESSOS.length) };
+    times: listaTexto_(obj.times, lids, 100), turnos: listaTexto_(obj.turnos, TURNOS, TURNOS.length), cores: listaTexto_(obj.cores, Object.keys(cores), 200), processos: listaTexto_(obj.processos, todosProcs, todosProcs.length) };
   if (typeof obj.proprio !== 'boolean' || typeof obj.outros !== 'boolean' || typeof obj.verProprio !== 'boolean' || VER_OUTROS.indexOf(o.verOutros) < 0 || o.times === null || o.turnos === null || o.cores === null || o.processos === null) return { ok: false, msg: 'Regra inválida. Confira os campos e tente de novo.' };
   if (!o.outros) o.times = [];
   return comLock_(function () {
